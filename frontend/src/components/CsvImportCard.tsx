@@ -77,7 +77,10 @@ export default function CsvImportCard({ language, title, help, endpoint, onImpor
       setResult(res);
       if ((res.imported ?? res.created ?? 0) > 0) onImported?.();
     } catch (err: any) {
-      toast.error(err?.message ?? String(err));
+      // Refused import (422, nothing written): show the per-line errors like a partial result.
+      const details = err?.details as ImportResult | undefined;
+      if (details && Array.isArray(details.errors) && details.errors.length > 0) setResult(details);
+      else toast.error(err?.message ?? String(err));
     } finally {
       setBusy(false);
     }

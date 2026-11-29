@@ -78,6 +78,15 @@ describe("api()", () => {
     expect(err.message).toBe("boom");
   });
 
+  it("keeps a JSON error body without error/code as details (import per-line errors)", async () => {
+    const body = { created: 0, errors: [{ line: 2, message: "Expected 2 columns" }] };
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(body), { status: 422, statusText: "Unprocessable Entity", headers: { "content-type": "application/json" } }));
+    const err: any = await api("/admin/import/levels").catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.status).toBe(422);
+    expect(err.details).toEqual(body);
+  });
+
   it("uses statusText when the error body is empty", async () => {
     fetchMock.mockResolvedValueOnce(new Response("", { status: 404, statusText: "Not Found" }));
     await expect(api("/a")).rejects.toMatchObject({ status: 404, message: "Not Found" });
