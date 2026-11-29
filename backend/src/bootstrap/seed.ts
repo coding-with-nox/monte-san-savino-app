@@ -2,6 +2,7 @@ import { getTenantDbFromEnv } from "../tenancy/infra/tenantDbFactory";
 import { usersTable, userProfilesTable } from "../identity/infra/persistence/schema";
 import { eventsTable, categoriesTable, sponsorsTable, levelsTable, memberRolesTable } from "../contest/infra/persistence/schema";
 import { BcryptHasher } from "../identity/infra/crypto/bcryptHasher";
+import { DEMO_CATEGORIES_OF, DEMO_SUMMARY, seedDemoScenario } from "./demoScenario";
 
 const LEVELS = [
   { name: "Juniors", sortOrder: 0, freeToEnter: true },
@@ -89,9 +90,12 @@ export async function seedDatabase() {
   const event1Id = crypto.randomUUID();
   const event2Id = crypto.randomUUID();
 
+  // Dates relative to today: event 1 is under way (judged, awards ceremony ready), event 2 is open for enrollment.
+  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const year = new Date().getFullYear();
   await db.insert(eventsTable).values([
-    { id: event1Id, name: "Concorso Miniature 2025", status: "active", startDate: "2025-06-01", endDate: "2025-06-03" },
-    { id: event2Id, name: "Concorso Pittura 2025", status: "draft", startDate: "2025-09-15", endDate: "2025-09-17" }
+    { id: event1Id, name: `Concorso Miniature ${year}`, status: "active", startDate: day(-1), endDate: day(1) },
+    { id: event2Id, name: `Concorso Pittura ${year + 1}`, status: "active", startDate: day(90), endDate: day(92) }
   ]);
 
   // --- Levels ---
@@ -114,10 +118,11 @@ export async function seedDatabase() {
       freeToEnter: level === "Juniors"
     };
   };
-  await db.insert(categoriesTable).values([
+  const categories = [
     ...CLASSES.map((_, classId) => categoryFor(event1Id, classId)),
     ...SECOND_EVENT_CLASSES.map((classId) => categoryFor(event2Id, classId))
-  ]);
+  ];
+  await db.insert(categoriesTable).values(categories);
 
   // --- Sponsors ---
   await db.insert(sponsorsTable).values([
@@ -134,10 +139,20 @@ export async function seedDatabase() {
     .map((name) => ({ id: crypto.randomUUID(), name }));
   if (missingRoles.length) await db.insert(memberRolesTable).values(missingRoles);
 
+  // --- Full demo scenario: every role, a judged event ready for the awards ceremony, an open event ---
+  await seedDemoScenario({
+    db, hasher, adminId, judgeId, user1Id, user2Id,
+    judgedEventId: event1Id,
+    openEventId: event2Id,
+    classIds: { judged: DEMO_CATEGORIES_OF(categories, event1Id), open: DEMO_CATEGORIES_OF(categories, event2Id) },
+    classLevels: new Map(categories.map((c) => [c.id, c.levelId]))
+  });
+
   console.log("[seed] Demo data inserted successfully.");
   console.log("[seed] Admin login: admin@contest.it / Admin123!");
   console.log("[seed] Judge login: judge@contest.it / Judge123!");
   console.log("[seed] User logins: user1@contest.it, user2@contest.it / User123!");
+  for (const line of DEMO_SUMMARY) console.log(`[seed] ${line}`);
 }
 
 // Allow standalone execution: bun src/bootstrap/seed.ts
