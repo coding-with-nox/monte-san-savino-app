@@ -15,6 +15,7 @@ import { MAX_MODELS_PER_PARTICIPANT } from "../../domain/pricing";
 import { modelsTable, modelImagesTable, modelTeamMembersTable, categoriesTable, eventCampaignsTable, teamsTable, votesTable, judgeCompletionsTable } from "../persistence/schema";
 import { applyCategoryChange } from "./model-category-change";
 import { cleanupUnreferencedImages } from "./model-image-cleanup";
+import { deleteModelRegistrations, ensureModelRegistration, moveModelRegistration } from "../persistence/modelRegistration";
 
 /** True when a client-supplied image URL is absent or allowed (evaluated per request so env changes apply). */
 export function isImageUrlAcceptable(url: unknown): boolean {
@@ -259,6 +260,13 @@ export const modelRoutes = new Elysia({ prefix: "/models" })
           logger.info({ actorId: user!.id, actorRole: user!.role, ownerId, modelId }, "Model created on behalf of another user");
         }
 
+        // The model is its enrollment: no separate step on the Enrollments page.
+        try {
+          await ensureModelRegistration(tenantDb, { ownerId, modelId, categoryId: body.categoryId });
+        } catch (err) {
+          logger.warn({ err, modelId }, "Model created but its registration could not be written");
+        }
+
         return {
           id: modelId,
           code: formatModelCode(code, categorySeqId, displayNumber, codeFormat, teamCode)
@@ -423,6 +431,7 @@ export const modelRoutes = new Elysia({ prefix: "/models" })
     await tenantDb.transaction(async (tx: any) => {
       if (categoryChanged) await applyCategoryChange(tx, params.modelId, model.categoryId, body.categoryId!);
       await tx.update(modelsTable).set(updateData).where(eq(modelsTable.id, params.modelId as any));
+      if (categoryChanged) await moveModelRegistration(tx, params.modelId, body.categoryId!);
     });
     if (body.imageUrl !== undefined && body.imageUrl !== model.imageUrl) {
       await cleanupUnreferencedImages(tenantDb, [model.imageUrl]);
@@ -469,6 +478,7 @@ export const modelRoutes = new Elysia({ prefix: "/models" })
     const imgs = await tenantDb.select({ url: modelImagesTable.url }).from(modelImagesTable).where(eq(modelImagesTable.modelId, params.modelId as any));
     await tenantDb.delete(modelTeamMembersTable).where(eq(modelTeamMembersTable.modelId, params.modelId as any));
     await tenantDb.delete(modelImagesTable).where(eq(modelImagesTable.modelId, params.modelId as any));
+    await deleteModelRegistrations(tenantDb, params.modelId);
     await tenantDb.delete(modelsTable).where(eq(modelsTable.id, params.modelId as any));
     await cleanupUnreferencedImages(tenantDb, [(rows[0] as any).imageUrl, ...imgs.map((i: any) => i.url)]);
     return { deleted: true };

@@ -18,6 +18,7 @@ async function setPermissions(admin: TestUser, permissions: Record<string, strin
 }
 
 const clearSettings = () => getTestDb().delete(settingsTable);
+const dropRegistration = (modelId: string) => getTestDb().delete(registrationsTable).where(eq(registrationsTable.modelId, modelId));
 
 describe("integration role permissions (enrollOnBehalf)", () => {
   let admin: TestUser;
@@ -253,6 +254,11 @@ describe("integration enrollment on behalf of another participant", () => {
 
   it("enrolls another user's model in the event: the registration belongs to the owner", async () => {
     const created = await createModel(manager, { userId: owner.id });
+    // Creating the model already enrolled it, in the owner's name.
+    const [auto] = await getTestDb().select().from(registrationsTable).where(eq(registrationsTable.modelId, created.json.id));
+    expect(auto).toMatchObject({ userId: owner.id, eventId, categoryId, checkedIn: false });
+    // The explicit enrollment stays for models without a registration (created before the merge).
+    await dropRegistration(created.json.id);
 
     const denied = await enroll(other, created.json.id);
     expect(denied.status).toBe(404);
@@ -270,6 +276,7 @@ describe("integration enrollment on behalf of another participant", () => {
       const created = await createModel(other, { userId: owner.id });
       expect(created.status).toBe(200);
       expect((await modelRow(created.json.id)).userId).toBe(owner.id);
+      await dropRegistration(created.json.id);
       const enrolled = await enroll(other, created.json.id);
       expect(enrolled.status).toBe(200);
       const [row] = await getTestDb().select().from(registrationsTable).where(eq(registrationsTable.id, enrolled.json.id));
@@ -280,6 +287,7 @@ describe("integration enrollment on behalf of another participant", () => {
       expect(await modelRow(created.json.id)).toBeDefined();
 
       const late = await createModel(manager, { userId: owner.id });
+      await dropRegistration(late.json.id);
       await getTestDb().insert(eventCampaignsTable).values({
         id: crypto.randomUUID(), eventId, name: "Chiusa", enrollmentCloseDate: "2000-01-01"
       });

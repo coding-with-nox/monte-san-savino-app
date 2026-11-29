@@ -3,7 +3,8 @@ import { eq, sql } from "drizzle-orm";
 import { applyPage, withPagination } from "../../../shared/infra/http/pagination";
 import { requireRole } from "../../../identity/infra/http/role.middleware";
 import { tenantMiddleware } from "../../../tenancy/infra/http/tenant.middleware";
-import { categoriesTable, judgeCompletionsTable, modelImagesTable, modelsTable, registrationsTable } from "../persistence/schema";
+import { categoriesTable, judgeCompletionsTable, modelImagesTable, modelsTable } from "../persistence/schema";
+import { deleteModelRegistrations, moveModelRegistration } from "../persistence/modelRegistration";
 import { formatModelCode, loadModelCodeFormatSettings } from "./model-code";
 import { applyCategoryChange } from "./model-category-change";
 import { cleanupUnreferencedImages } from "./model-image-cleanup";
@@ -109,10 +110,8 @@ export const adminModelsRoutes = new Elysia({ prefix: "/admin/models" })
     await tenantDb.transaction(async (tx: any) => {
       if (move.changed) await applyCategoryChange(tx, params.modelId, current.categoryId, (body as any).categoryId);
       await tx.update(modelsTable).set(updates as any).where(eq(modelsTable.id, params.modelId as any));
-      if (move.changed) {
-        // Mantiene coerente l'iscrizione collegata al modello.
-        await tx.update(registrationsTable).set({ categoryId: (body as any).categoryId }).where(eq(registrationsTable.modelId, params.modelId as any));
-      }
+      // Mantiene coerente l'iscrizione collegata al modello.
+      if (move.changed) await moveModelRegistration(tx, params.modelId, (body as any).categoryId);
     });
     const newUrl = (body as any).imageUrl;
     if (newUrl !== undefined && newUrl !== current.imageUrl) await cleanupUnreferencedImages(tenantDb, [current.imageUrl]);
@@ -180,6 +179,7 @@ export const adminModelsRoutes = new Elysia({ prefix: "/admin/models" })
   .delete("/:modelId", async ({ tenantDb, params }) => {
     const [m] = await tenantDb.select({ imageUrl: modelsTable.imageUrl }).from(modelsTable).where(eq(modelsTable.id, params.modelId as any)).limit(1);
     const imgs = await tenantDb.select({ url: modelImagesTable.url }).from(modelImagesTable).where(eq(modelImagesTable.modelId, params.modelId as any));
+    await deleteModelRegistrations(tenantDb, params.modelId);
     await tenantDb.delete(modelsTable).where(eq(modelsTable.id, params.modelId as any));
     await cleanupUnreferencedImages(tenantDb, [m?.imageUrl, ...imgs.map((i: any) => i.url)]);
     return { deleted: true };

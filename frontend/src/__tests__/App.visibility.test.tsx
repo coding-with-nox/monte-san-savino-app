@@ -46,7 +46,8 @@ describe("App navigation visibility", () => {
     render();
     await screen.findByText("HOME PAGE");
     expect(link("Models")).toBeInTheDocument();
-    expect(link("Enrollments")).toBeInTheDocument();
+    // A model is its enrollment: participants have no separate Enrollments page.
+    expect(link("Enrollments")).not.toBeInTheDocument();
     expect(link("Statistics")).not.toBeInTheDocument();
   });
 });

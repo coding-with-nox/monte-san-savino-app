@@ -236,7 +236,7 @@ export default function App() {
   const allNavItems = [
     { label: t(language, "navHome"), path: "/", minRole: "user" as Role, section: null, icon: <HomeIcon /> },
     { label: t(language, "navModels"), path: "/models", minRole: "user" as Role, section: "models", icon: <ViewInArIcon /> },
-    { label: t(language, "navEnrollments"), path: "/enrollments", minRole: "user" as Role, section: "enrollments", icon: <AssignmentIcon /> },
+    { label: t(language, "navEnrollments"), path: "/enrollments", minRole: "manager" as Role, section: "enrollments", icon: <AssignmentIcon /> },
     { label: t(language, "navPublicEvents"), path: "/public-events", minRole: null, section: null, icon: <EventIcon /> },
     { label: t(language, "navSocials"), path: "/socials", minRole: null, section: null, icon: <ShareIcon /> },
     { label: t(language, "navCheckin"), path: "/staff-checkin", minRole: "staff" as Role, section: "checkin", icon: <HowToRegIcon /> },
@@ -262,8 +262,8 @@ export default function App() {
     role && roleAtLeast(role, "manager")
       ? ["/", "/models", "/judge", "/users", "/admin"]
       : role === "jury_president"
-        ? ["/", "/judge", "/stats", "/models", "/enrollments"]
-        : ["/", "/models", "/enrollments", role === "staff" ? "/staff-checkin" : "/judge", "/public-events"];
+        ? ["/", "/judge", "/stats", "/models", "/public-events"]
+        : ["/", "/models", role === "staff" ? "/staff-checkin" : "/judge", "/public-events", "/help"];
   const bottomNavItems = bottomNavPaths.flatMap((path) => navItems.filter((item) => item.path === path));
 
   const bottomNavValue = bottomNavItems.findIndex((item) =>
@@ -432,7 +432,8 @@ export default function App() {
             <Route path="/" element={<Protected><Dashboard language={language} /></Protected>} />
             <Route path="/profile" element={<Protected><Profile language={language} /></Protected>} />
             <Route path="/models" element={<Protected>{guard("models", <Models language={language} />)}</Protected>} />
-            <Route path="/enrollments" element={<Protected>{guard("enrollments", <Enrollments language={language} />)}</Protected>} />
+            {/* A model is its enrollment: participants manage it in Models; managers keep the event-wide list here. */}
+            <Route path="/enrollments" element={<Protected>{role && roleAtLeast(role, "manager") ? guard("enrollments", <Enrollments language={language} />) : <Navigate to="/models" replace />}</Protected>} />
             <Route path="/staff-checkin" element={<Protected><RequireRole min="staff">{guard("checkin", <StaffCheckin language={language} />)}</RequireRole></Protected>} />
             <Route path="/teams" element={<Protected><Teams language={language} /></Protected>} />
             <Route path="/public-events" element={<PublicEvents language={language} />} />

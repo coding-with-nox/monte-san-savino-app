@@ -63,6 +63,22 @@ describe("Models", () => {
     expect(screen.getByText("Historical")).toBeInTheDocument();
   });
 
+  it("shows the enrollment of each model and enrolls an older model without one", async () => {
+    setup([...modelList, { id: "m2", name: "Old Tank", code: "A2", categoryId: "c1", levelId: "l1", isTeam: false }]);
+    const base = apiMock.getMockImplementation()!;
+    apiMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === "/enrollments") return [{ id: "r1", eventId: "e1", modelId: "m1", checkedIn: true }];
+      if (path === "/events/e1/enroll") return { id: "r2", status: "accepted" };
+      return base(path, init);
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<Models language="en" />);
+    expect(await screen.findByText(/checked-in/i)).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: /Not enrolled/ }));
+    await waitFor(() =>
+      expect(apiMock).toHaveBeenCalledWith("/events/e1/enroll", expect.objectContaining({ method: "POST", body: JSON.stringify({ modelId: "m2" }) })));
+  });
+
   it("shows a toast when loading models fails", async () => {
     apiMock.mockImplementation(async (path: string) => {
       if (path === "/models") throw new Error("Server down");
