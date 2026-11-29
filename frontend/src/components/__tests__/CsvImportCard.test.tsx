@@ -82,4 +82,18 @@ describe("CsvImportCard", () => {
     expect(apiMock.mock.calls[0][0]).toBe("/admin/import/jury");
     expect(await screen.findByText(/has already voted in this event/)).toBeInTheDocument();
   });
+
+  it("lists the per-line errors of a refused import (422) instead of a generic toast", async () => {
+    apiMock.mockRejectedValue(Object.assign(new Error("Unprocessable Entity"), {
+      status: 422, details: { created: 0, errors: [{ line: 3, message: 'Unknown level "Nope"' }] }
+    }));
+    renderWithProviders(<CsvImportCard language="en" title="Levels" help="h" endpoint="/admin/import/levels" />);
+    const file = new File(["x"], "l.csv", { type: "text/csv" });
+    Object.defineProperty(file, "text", { value: () => Promise.resolve("Level Name,Free To Enter(1/0)\nA,0") });
+    fireEvent.change(screen.getByTestId("csv-input"), { target: { files: [file] } });
+    await screen.findByTestId("csv-preview");
+    fireEvent.click(screen.getByRole("button", { name: "Import" }));
+    expect(await screen.findByText('Unknown level "Nope"')).toBeInTheDocument();
+    expect(screen.getByTestId("csv-result")).toHaveTextContent("Created: 0 - Errors: 1");
+  });
 });

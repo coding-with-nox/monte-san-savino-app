@@ -114,8 +114,11 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
         const ct = retry.headers.get("content-type") ?? "";
         if (ct.includes("application/json")) {
           const payload = await retry.json().catch(() => null);
-          const message = payload?.error ?? payload?.message;
-          if (message || payload?.code) throw new ApiError(retry.status, String(message ?? payload.code), payload?.code, payload ?? undefined);
+          // A JSON body is read once: any JSON error (e.g. an import's per-line errors) becomes an ApiError with details.
+          if (payload && typeof payload === "object") {
+            throw new ApiError(retry.status, String(payload.error ?? payload.message ?? payload.code ?? retry.statusText), payload.code, payload);
+          }
+          throw new ApiError(retry.status, retry.statusText);
         }
         const message = await retry.text();
         throw new ApiError(retry.status, message || retry.statusText);
@@ -130,8 +133,11 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     const ct = res.headers.get("content-type") ?? "";
     if (ct.includes("application/json")) {
       const payload = await res.json().catch(() => null);
-      const message = payload?.error ?? payload?.message;
-      if (message || payload?.code) throw new ApiError(res.status, String(message ?? payload.code), payload?.code, payload ?? undefined);
+      // A JSON body is read once: any JSON error (e.g. an import's per-line errors) becomes an ApiError with details.
+      if (payload && typeof payload === "object") {
+        throw new ApiError(res.status, String(payload.error ?? payload.message ?? payload.code ?? res.statusText), payload.code, payload);
+      }
+      throw new ApiError(res.status, res.statusText);
     }
     const message = await res.text();
     throw new ApiError(res.status, message || res.statusText);

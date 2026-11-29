@@ -43,8 +43,11 @@ async function checkImportEvent(tenantDb: any, eventId: unknown, set: { status?:
  */
 async function applyJuryImport(tx: any, eventId: string, rows: JuryImportRow[], errors: ImportError[]): Promise<ImportError[]> {
   const out: ImportError[] = [...errors];
+  // A vote share-locks its category row (VoteModel): locking the event's categories FOR UPDATE makes
+  // votes in flight finish first and new votes wait, so the "already voted" check below sees every vote.
   const categories = await tx.select({ id: categoriesTable.id, name: categoriesTable.name, classNumber: categoriesTable.classNumber })
-    .from(categoriesTable).where(eq(categoriesTable.eventId, eventId as any)) as { id: string; name: string; classNumber: string | null }[];
+    .from(categoriesTable).where(eq(categoriesTable.eventId, eventId as any))
+    .for("update") as { id: string; name: string; classNumber: string | null }[];
   const categoryByNumber = new Map<string, { id: string; name: string; classNumber: string | null }[]>();
   for (const c of categories) {
     const key = (c.classNumber ?? "").trim();
@@ -121,19 +124,23 @@ export const adminImportRoutes = new Elysia({ prefix: "/admin/import" })
       set.status = 422;
       return { created: 0, errors };
     }
-    const existing = await tenantDb.select({ name: levelsTable.name }).from(levelsTable);
-    const known = new Set((existing as any[]).map((l) => String(l.name).toLowerCase()));
-    const out: ImportError[] = [...errors];
-    let created = 0;
-    for (const row of valid) {
-      if (known.has(row.name.toLowerCase())) continue; // idempotente: gia' presente, nessuna modifica
-      await tenantDb.insert(levelsTable).values({
-        id: crypto.randomUUID(), name: row.name, sortOrder: null, freeToEnter: row.freeToEnter
-      });
-      known.add(row.name.toLowerCase());
-      created++;
+    // All or nothing: any invalid row refuses the whole file (422, nothing written).
+    if (errors.length || valid.length === 0) {
+      set.status = 422;
+      return { created: 0, errors: errors.length ? sortByLine(errors) : [NO_ROWS] };
     }
-    return { created, errors: out.sort((a, b) => a.line - b.line) };
+    const existing = await tenantDb.select({ name: levelsTable.name }).from(levelsTable);
+    const known = new Set((existing as any[]).map((l) => String(l.name).trim().toLowerCase()));
+    // idempotente: i livelli gia' presenti restano invariati
+    const fresh = valid.filter((row) => !known.has(row.name.toLowerCase()));
+    if (fresh.length > 0) {
+      await tenantDb.transaction(async (tx: any) => {
+        await tx.insert(levelsTable).values(fresh.map((row) => ({
+          id: crypto.randomUUID(), name: row.name, sortOrder: null, freeToEnter: row.freeToEnter
+        })));
+      });
+    }
+    return { created: fresh.length, errors: [] };
   }, { ...csvOpts, detail: { ...csvOpts.detail, summary: "Import livelli da CSV (Level Name,Free To Enter(1/0))" } })
   .post("/classes", async ({ tenantDb, body, query, set }) => {
     const eventId = (query as any)?.eventId;
@@ -157,12 +164,12 @@ export const adminImportRoutes = new Elysia({ prefix: "/admin/import" })
       .where(eq(categoriesTable.eventId, eventId as any));
     const known = new Set((existing as any[]).map((c) => String(c.name).toLowerCase()));
     const out: ImportError[] = [...errors];
-    let created = 0;
+    const inserts: any[] = [];
     for (const row of valid) {
       const levelId = levelByName.get(row.levelName.toLowerCase());
       if (!levelId) { out.push({ line: row.line, message: `Unknown level "${row.levelName}"` }); continue; }
       if (known.has(row.name.toLowerCase())) continue; // idempotente
-      await tenantDb.insert(categoriesTable).values({
+      inserts.push({
         id: crypto.randomUUID(),
         eventId,
         name: row.name,
@@ -174,9 +181,17 @@ export const adminImportRoutes = new Elysia({ prefix: "/admin/import" })
         outOfCompetition: row.outOfCompetition
       });
       known.add(row.name.toLowerCase());
-      created++;
     }
-    return { created, errors: out.sort((a, b) => a.line - b.line) };
+    if (out.length === 0 && valid.length === 0) out.push(NO_ROWS);
+    // All or nothing: any invalid row (unknown level included) refuses the whole file.
+    if (out.length) {
+      set.status = 422;
+      return { created: 0, errors: sortByLine(out) };
+    }
+    if (inserts.length > 0) {
+      await tenantDb.transaction(async (tx: any) => { await tx.insert(categoriesTable).values(inserts); });
+    }
+    return { created: inserts.length, errors: [] };
   }, { ...csvOpts, detail: { ...csvOpts.detail, summary: "Import classi da CSV (query eventId obbligatoria)" } })
   // Replaces ALL previous results. Atomic: any invalid row refuses the whole file (nothing is changed).
   .post("/previous-results", async ({ tenantDb, body, set }) => {
