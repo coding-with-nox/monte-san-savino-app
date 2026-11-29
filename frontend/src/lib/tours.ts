@@ -52,6 +52,8 @@ export const TOURS: TourDef[] = [
     steps: [
       { target: "models-new", key: "tourModelsModelsNew" },
       { target: "models-list", key: "tourModelsModelsList" },
+      { target: "models-fee", key: "tourEnrollmentsEnrFee" },
+      { target: "models-export", key: "tourEnrollmentsEnrExport" },
       { target: "models-print", key: "tourModelsModelsPrint" }
     ]
   },
@@ -65,7 +67,7 @@ export const TOURS: TourDef[] = [
     ]
   },
   {
-    id: "enrollments", key: "tourEnrollments", path: "/enrollments", audience: "user", section: "enrollments",
+    id: "enrollments", key: "tourEnrollments", path: "/enrollments", audience: "manager", section: "enrollments",
     steps: [
       { target: "enr-new", key: "tourEnrollmentsEnrNew" },
       { target: "enr-list", key: "tourEnrollmentsEnrList" },

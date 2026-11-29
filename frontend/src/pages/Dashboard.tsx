@@ -268,7 +268,6 @@ function UserDashboard({ language, isStaff }: DashboardProps & { isStaff: boolea
       </Grid>
       <Stack data-tour="dash-actions" direction="row" spacing={1} flexWrap="wrap" useFlexGap>
         <ActionButton tip={t(language, "tipDashModels")} component={RouterLink} to="/models" variant="contained">{t(language, "dashManageModels")}</ActionButton>
-        <ActionButton tip={t(language, "tipDashEnrollments")} component={RouterLink} to="/enrollments" variant="outlined">{t(language, "dashManageEnrollments")}</ActionButton>
         {isStaff && (
           <ActionButton tip={t(language, "tipDashCheckin")} component={RouterLink} to="/staff-checkin" variant="outlined">{t(language, "dashOpenCheckin")}</ActionButton>
         )}

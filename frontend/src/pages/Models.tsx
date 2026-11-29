@@ -40,6 +40,8 @@ import PrintIcon from "@mui/icons-material/Print";
 import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import ImageIcon from "@mui/icons-material/Image";
+import DownloadIcon from "@mui/icons-material/Download";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
 import { api, errorCode } from "../lib/api";
 import { getRole, roleAtLeast } from "../lib/auth";
 import { Language, t } from "../lib/i18n";
@@ -52,7 +54,9 @@ import { useConfirm } from "../components/ConfirmDialog";
 import useToast from "../components/useToast";
 import Field from "../components/Field";
 import CoauthorsEditor, { Coauthor, coauthorPayload, emptyCoauthor, isCoauthorValid } from "../components/CoauthorsEditor";
-import { PriceLine } from "../components/PriceSummary";
+import PriceSummary, { PriceLine } from "../components/PriceSummary";
+import { downloadAuthenticatedFile } from "../lib/download";
+import { openHtmlExport } from "../lib/exports";
 import { EventPricing, formatCents, MemberRole, PricingResponse } from "../lib/pricing";
 import { ActionButton, TipIconButton } from "../components/ActionButton";
 import OwnerField, { Participant, participantLabel, participantName } from "../components/OwnerField";
@@ -81,6 +85,8 @@ type ModelDetail = {
   teamMembers?: TeamMember[];
 };
 type Category = { id: string; eventId: string; name: string; status: string; freeToEnter?: boolean };
+/** Registration row: a model is enrolled when it is created (the desk checks in per participant). */
+type Enrollment = { id: string; eventId: string; modelId?: string | null; checkedIn: boolean };
 
 interface ModelsProps {
   language: Language;
@@ -131,9 +137,63 @@ export default function Models({ language }: ModelsProps) {
   // false when GET /admin/models failed at open: saving would overwrite stored notes with a blank baseline.
   const internalNotesLoadedRef = useRef(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  /** Fee summary per event (moved here from the old Enrollments page). */
+  const [eventPricing, setEventPricing] = useState<EventPricing[]>([]);
+  const [printingEventId, setPrintingEventId] = useState<string | null>(null);
+  const [exportingMine, setExportingMine] = useState(false);
+  const [enrollingId, setEnrollingId] = useState<string | null>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
+  // Enrollment state and fees are extra information: the model list works without them.
+  async function loadEnrollmentState() {
+    const [rows, fees] = await Promise.all([
+      api<Enrollment[]>("/enrollments").catch(() => [] as Enrollment[]),
+      api<PricingResponse>("/pricing/me").catch(() => null)
+    ]);
+    setEnrollments(Array.isArray(rows) ? rows : []);
+    setEventPricing(fees?.events ?? []);
+  }
+
+  async function enrollModel(model: Model) {
+    const eventId = categories.find((c) => c.id === model.categoryId)?.eventId;
+    if (!eventId) return;
+    setEnrollingId(model.id);
+    try {
+      await api(`/events/${eventId}/enroll`, { method: "POST", body: JSON.stringify({ modelId: model.id }) });
+      await loadEnrollmentState();
+      toast.success(t(language, "enrollmentsSubmitted"));
+    } catch (err: any) {
+      toast.error(err?.code === "REGISTRATION_CLOSED" ? t(language, "registrationClosed") : (err?.message ?? String(err)));
+    } finally {
+      setEnrollingId(null);
+    }
+  }
+
+  async function printEnrollment(eventId: string) {
+    setPrintingEventId(eventId);
+    try {
+      await openHtmlExport("/exports/model-card/pdf", { eventId });
+    } catch (err: any) {
+      toast.error(err?.message ?? String(err));
+    } finally {
+      setPrintingEventId(null);
+    }
+  }
+
+  async function exportMyEnrollments() {
+    setExportingMine(true);
+    try {
+      await downloadAuthenticatedFile("/exports/my-enrollments", "my-enrollments.xlsx");
+    } catch (err: any) {
+      toast.error(err?.message ?? String(err));
+    } finally {
+      setExportingMine(false);
+    }
+  }
+
   async function load() {
+    loadEnrollmentState();
     try {
       setModels(await api<Model[]>("/models"));
     } catch (err: any) {
@@ -554,7 +614,7 @@ export default function Models({ language }: ModelsProps) {
   );
 
   const showMediaPanel = !isCreating && Boolean(detail);
-  const tableColumnCount = imagesEnabled ? 5 : 4;
+  const tableColumnCount = imagesEnabled ? 6 : 5;
   const atMaxModels = maxModelsPerUser !== null && models.length >= maxModelsPerUser;
 
   const nameField = (
@@ -796,15 +856,40 @@ export default function Models({ language }: ModelsProps) {
     </Box>
   );
 
+  const renderEnrollment = (model: Model) => {
+    const reg = enrollments.find((e) => e.modelId === model.id);
+    if (reg) {
+      return reg.checkedIn
+        ? <Chip size="small" color="success" variant="outlined" label={t(language, "enrollmentsCheckedIn")} />
+        : <Chip size="small" variant="outlined" label={t(language, "enrollmentsNotCheckedIn")} />;
+    }
+    // Models created before enrollment became automatic.
+    return (
+      <ActionButton
+        tip={t(language, "tipModelEnroll")}
+        size="small"
+        variant="outlined"
+        startIcon={<HowToRegIcon />}
+        disabled={enrollingId !== null}
+        onClick={(e) => { e.stopPropagation(); enrollModel(model); }}
+      >
+        {enrollingId === model.id ? "..." : t(language, "modelsNotEnrolled")}
+      </ActionButton>
+    );
+  };
+
   return (
     <PageContainer maxWidth="lg">
       {toast.node}
       {confirmNode}
       <Stack spacing={2}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center">
+        <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
           <Typography variant="h4">{t(language, "modelsTitle")}</Typography>
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             {/* Task 06: stampa scheda */}
+            <ActionButton tip={t(language, "tipExportMine")} data-tour="models-export" variant="outlined" startIcon={<DownloadIcon />} onClick={exportMyEnrollments} disabled={exportingMine}>
+              {exportingMine ? "..." : t(language, "enrollmentsExportMine")}
+            </ActionButton>
             <ActionButton tip={t(language, "tipModelsPrintCard")} data-tour="models-print" variant="outlined" startIcon={<PrintIcon />} onClick={printScheda}>
               {t(language, "modelsPrintCard")}
             </ActionButton>
@@ -838,6 +923,7 @@ export default function Models({ language }: ModelsProps) {
                     <TableCell sx={{ fontWeight: 700 }}>{t(language, "modelsNamePlaceholder")}</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>{t(language, "modelsCodeColumn")}</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>{t(language, "modelsCategoryPlaceholder")}</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>{t(language, "enrollmentsCheckinColumn")}</TableCell>
                     <TableCell align="right" sx={{ width: 100 }} />
                   </TableRow>
                 </TableHead>
@@ -874,6 +960,7 @@ export default function Models({ language }: ModelsProps) {
                           />
                         </TableCell>
                         <TableCell><Chip size="small" label={getCategoryName(model.categoryId)} /></TableCell>
+                        <TableCell>{renderEnrollment(model)}</TableCell>
                         <TableCell align="right">
                           <Stack direction="row" spacing={0.5} justifyContent="flex-end">
                             <TipIconButton tip={t(language, "tipModelEdit")} size="small" aria-label={`${t(language, "modelsEditSection")} ${model.name}`} onClick={(e) => { e.stopPropagation(); openModel(model.id); }} color="primary"><EditIcon fontSize="small" /></TipIconButton>
@@ -896,6 +983,27 @@ export default function Models({ language }: ModelsProps) {
             </TableContainer>
           )}
         </SectionCard>
+        {eventPricing.map((p) => (
+          <SectionCard
+            tourId="models-fee"
+            key={p.eventId}
+            title={`${t(language, "priceSummaryTitle")}: ${p.eventName}`}
+            action={
+              <ActionButton
+                tip={t(language, "tipPrintEnrollment")}
+                variant="outlined"
+                size="small"
+                startIcon={<PrintIcon />}
+                onClick={() => printEnrollment(p.eventId)}
+                disabled={printingEventId !== null}
+              >
+                {t(language, "enrollmentsPrint")}
+              </ActionButton>
+            }
+          >
+            <PriceSummary language={language} pricing={p} />
+          </SectionCard>
+        ))}
       </Stack>
     </PageContainer>
   );

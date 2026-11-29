@@ -92,8 +92,9 @@ describe("integration registration status (registrationStatus)", () => {
       expect(register.status).toBe(200);
       const model = await request("POST", "/models", user.token, { name: "Open model", categoryId, levelId });
       expect(model.status).toBe(200);
-      const enrolled = await request("POST", `/events/${eventId}/enroll`, user.token, {});
-      expect(enrolled.status).toBe(200);
+      // The model is its enrollment: the registration exists without a separate request.
+      const mine = await request("GET", "/enrollments", user.token);
+      expect(mine.json.some((r: any) => r.modelId === model.json.id && r.eventId === eventId)).toBe(true);
     });
 
     it("openday behaves like open", async () => {
