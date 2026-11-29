@@ -1,5 +1,5 @@
 import React from "react";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
@@ -83,6 +83,24 @@ describe("Admin tabs load their own data only when opened", () => {
     await waitFor(() => expect(count("/admin/levels")).toBe(1));
     expect(count("/admin/member-roles")).toBe(1);
     expect(count("/admin/models")).toBe(1);
+  });
+
+  it("the catalog tab explains why a level in use cannot be deleted", async () => {
+    apiMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === "/events") return [{ id: "e1", name: "MSS 2026", status: "active" }];
+      if (path === "/admin/levels") return [{ id: "l1", name: "Masters", sortOrder: 1 }];
+      if (path === "/admin/levels/l1" && init?.method === "DELETE") throw Object.assign(new Error("Still in use"), { code: "IN_USE" });
+      return [];
+    });
+    const user = userEvent.setup();
+    renderAdmin();
+    const tabs = await screen.findAllByRole("tab");
+    await user.click(tabs[4]);
+    await user.click(await screen.findByRole("button", { name: "Delete Masters" }));
+    const dialog = await screen.findByRole("dialog");
+    const buttons = within(dialog).getAllByRole("button");
+    await user.click(buttons[buttons.length - 1]);
+    expect(await screen.findByText(/Still used by models, classes or coauthors/)).toBeInTheDocument();
   });
 
   it("switching tabs back and forth does not refetch anything", async () => {

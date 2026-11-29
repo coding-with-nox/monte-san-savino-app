@@ -1,8 +1,11 @@
 import { Elysia, t } from "elysia";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { requireRole } from "../../../identity/infra/http/role.middleware";
 import { tenantMiddleware } from "../../../tenancy/infra/http/tenant.middleware";
-import { memberRolesTable } from "../persistence/schema";
+import { memberRolesTable, modelTeamMembersTable } from "../persistence/schema";
+import { nameSchema, nameTakenError, inUseError } from "./catalogValidation";
+
+const roleParams = () => t.Object({ id: t.String({ format: "uuid" }) });
 
 /** Coauthor price in cents. */
 const priceSchema = () => t.Integer({ minimum: 0, maximum: 1_000_000 });
@@ -23,36 +26,45 @@ export const adminMemberRolesRoutes = new Elysia({ prefix: "/admin/member-roles"
     detail: { summary: "Lista ruoli membri", tags: ["Admin"], security: [{ bearerAuth: [] }] }
   })
   .post("/", async ({ tenantDb, body, set }) => {
-    if (await nameTaken(tenantDb, body.name)) { set.status = 409; return { error: "Role name already exists" }; }
+    const name = body.name.trim();
+    if (!name) { set.status = 422; return { error: "Name is required", code: "NAME_REQUIRED" }; }
+    if (await nameTaken(tenantDb, name)) { set.status = 409; return nameTakenError; }
     const id = crypto.randomUUID();
-    await tenantDb.insert(memberRolesTable).values({ id, name: body.name.trim(), price: body.price });
+    await tenantDb.insert(memberRolesTable).values({ id, name, price: body.price });
     return { id };
   }, {
-    body: t.Object({ name: t.String(), price: t.Optional(priceSchema()) }),
+    body: t.Object({ name: nameSchema(), price: t.Optional(priceSchema()) }),
     detail: { summary: "Crea ruolo membro", tags: ["Admin"], security: [{ bearerAuth: [] }] }
   })
   .put("/:id", async ({ tenantDb, params, body, set }) => {
     const rows = await tenantDb.select().from(memberRolesTable).where(eq(memberRolesTable.id, params.id as any));
     if (!rows.length) { set.status = 404; return { error: "Not found" }; }
+    if (body.name !== undefined && !body.name.trim()) {
+      set.status = 422; return { error: "Name is required", code: "NAME_REQUIRED" };
+    }
     if (body.name !== undefined && await nameTaken(tenantDb, body.name, params.id)) {
-      set.status = 409; return { error: "Role name already exists" };
+      set.status = 409; return nameTakenError;
     }
     if (body.name !== undefined || body.price !== undefined) {
       await tenantDb.update(memberRolesTable).set({ name: body.name?.trim(), price: body.price }).where(eq(memberRolesTable.id, params.id as any));
     }
     return { updated: true };
   }, {
-    params: t.Object({ id: t.String() }),
-    body: t.Object({ name: t.Optional(t.String()), price: t.Optional(priceSchema()) }),
+    params: roleParams(),
+    body: t.Object({ name: t.Optional(nameSchema()), price: t.Optional(priceSchema()) }),
     detail: { summary: "Aggiorna ruolo membro", tags: ["Admin"], security: [{ bearerAuth: [] }] }
   })
   .delete("/:id", async ({ tenantDb, params, set }) => {
     const rows = await tenantDb.select().from(memberRolesTable).where(eq(memberRolesTable.id, params.id as any));
     if (!rows.length) { set.status = 404; return { error: "Not found" }; }
+    // Coauthors with a deleted role would silently fall back to the default price.
+    const [used] = await tenantDb.select({ n: sql<number>`count(*)::int` }).from(modelTeamMembersTable)
+      .where(eq(modelTeamMembersTable.roleId, params.id as any));
+    if (Number(used?.n ?? 0) > 0) { set.status = 409; return inUseError(Number(used.n)); }
     await tenantDb.delete(memberRolesTable).where(eq(memberRolesTable.id, params.id as any));
     return { deleted: true };
   }, {
-    params: t.Object({ id: t.String() }),
+    params: roleParams(),
     detail: { summary: "Elimina ruolo membro", tags: ["Admin"], security: [{ bearerAuth: [] }] }
   });
 

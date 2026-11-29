@@ -704,6 +704,8 @@ export const de: Record<TranslationKey, string> = {
   tipMenuReplayTours: "Sorgt dafür, dass die Seitenrundgänge bei deinem nächsten Besuch wieder von selbst starten.",
   tipLogout: "Beendet deine Sitzung auf diesem Gerät und kehrt zur Anmeldung zurück.",
   tipGoToLogin: "Öffnet die Seite für Anmeldung und Registrierung.",
+  adminCatalogInUse: "Wird noch von Modellen, Klassen oder Mitautoren verwendet: Löschen nicht möglich.",
+  adminCatalogNameTaken: "Ein Eintrag mit diesem Namen existiert bereits.",
   tipMaintenanceRetry: "Lädt die Seite neu, um zu prüfen, ob der Dienst wieder läuft.",
   tipLogin: "Meldet dich mit der eingegebenen E-Mail und dem Passwort an.",
   tipSignup: "Erstellt das Konto mit den eingegebenen Daten und meldet dich an.",
