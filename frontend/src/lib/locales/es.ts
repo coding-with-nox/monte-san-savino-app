@@ -644,6 +644,8 @@ export const es: Record<TranslationKey, string> = {
   adminCategoryFree: "Entrada gratuita",
   adminMemberRolePrice: "Precio de coautor",
   adminPriceInvalid: "Introduce un importe válido, p. ej. 15 o 15,50.",
+  adminCatalogInUse: "Todavía lo usan modelos, clases o coautores: no se puede eliminar.",
+  adminCatalogNameTaken: "Ya existe una entrada con este nombre.",
   adminSaved: "Guardado.",
   adminSave: "Guardar",
   adminTabRules: "Reglas",

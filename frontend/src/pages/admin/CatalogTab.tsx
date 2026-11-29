@@ -63,19 +63,34 @@ export default function CatalogTab({ language, data }: { language: Language; dat
     [categories, eventName]
   );
 
+  /** Catalog errors: entry still referenced (IN_USE) or duplicate name (NAME_TAKEN) get a readable message. */
+  function catalogError(err: any) {
+    if (err?.code === "IN_USE") toast.error(t(language, "adminCatalogInUse"));
+    else if (err?.code === "NAME_TAKEN") toast.error(t(language, "adminCatalogNameTaken"));
+    else toast.error(err?.message ?? String(err));
+  }
+
   async function createLevel() {
     if (!newLevelName.trim()) return;
-    await api("/admin/levels", {
-      method: "POST",
-      body: JSON.stringify({ name: newLevelName.trim(), sortOrder: newLevelSortOrder ? Number(newLevelSortOrder) : undefined })
-    });
-    setNewLevelName(""); setNewLevelSortOrder("");
-    await loadLevels();
+    try {
+      await api("/admin/levels", {
+        method: "POST",
+        body: JSON.stringify({ name: newLevelName.trim(), sortOrder: newLevelSortOrder ? Math.trunc(Number(newLevelSortOrder)) : undefined })
+      });
+      setNewLevelName(""); setNewLevelSortOrder("");
+      await loadLevels();
+    } catch (err: any) {
+      catalogError(err);
+    }
   }
   async function deleteLevel(id: string) {
     if (!(await confirm(t(language, "confirmDelete")))) return;
-    await api(`/admin/levels/${id}`, { method: "DELETE" });
-    await loadLevels();
+    try {
+      await api(`/admin/levels/${id}`, { method: "DELETE" });
+      await loadLevels();
+    } catch (err: any) {
+      catalogError(err);
+    }
   }
   async function savePrice(role: MemberRole) {
     const price = parseEuros(priceDrafts[role.id] ?? "");
@@ -94,14 +109,22 @@ export default function CatalogTab({ language, data }: { language: Language; dat
   }
   async function createMemberRole() {
     if (!newMemberRoleName.trim()) return;
-    await api("/admin/member-roles", { method: "POST", body: JSON.stringify({ name: newMemberRoleName.trim() }) });
-    setNewMemberRoleName("");
-    await loadMemberRoles();
+    try {
+      await api("/admin/member-roles", { method: "POST", body: JSON.stringify({ name: newMemberRoleName.trim() }) });
+      setNewMemberRoleName("");
+      await loadMemberRoles();
+    } catch (err: any) {
+      catalogError(err);
+    }
   }
   async function deleteMemberRole(id: string) {
     if (!(await confirm(t(language, "confirmDelete")))) return;
-    await api(`/admin/member-roles/${id}`, { method: "DELETE" });
-    await loadMemberRoles();
+    try {
+      await api(`/admin/member-roles/${id}`, { method: "DELETE" });
+      await loadMemberRoles();
+    } catch (err: any) {
+      catalogError(err);
+    }
   }
 
   return (
