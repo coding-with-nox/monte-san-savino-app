@@ -134,6 +134,23 @@ describe("Models", () => {
     expect(body).not.toHaveProperty("internalNotes");
   });
 
+  it("starts the next enrollment from the first step with empty fields", async () => {
+    setup();
+    const user = userEvent.setup();
+    renderWithProviders(<Models language="en" />);
+    await openWizard(user);
+    await pickClass(user);
+    await user.click(next());
+    await user.type(screen.getByLabelText("Model name"), "Dread");
+    await user.click(next());
+    await user.click(next());
+    await user.click(screen.getAllByRole("button", { name: "Enroll model" }).at(-1)!);
+    await waitFor(() => expect(apiMock.mock.calls.some((c) => c[0] === "/models" && c[1]?.method === "POST")).toBe(true));
+    await user.click(screen.getAllByRole("button", { name: "Enroll model" })[0]);
+    // back on the class step: Next is shown (not the summary submit) and disabled until a class is picked
+    expect(await screen.findByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
   const adminPuts = () => apiMock.mock.calls.filter((c) => c[0] === "/admin/models/m1" && c[1]?.method === "PUT");
 
   it("managers read internal notes from /admin/models once and never from /models", async () => {

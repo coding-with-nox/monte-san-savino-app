@@ -156,7 +156,7 @@ export default function CategoriesCard({ language, data }: { language: Language;
                 {category.status === "open" ? t(language, "adminCategoryClose") : t(language, "adminCategoryReopen")}
               </ActionButton>
               <ClassPrintActions language={language} categoryId={category.id} />
-              <PrintActions language={language} params={{ eventId: category.eventId, categoryId: category.id }} />
+              <PrintActions language={language} params={{ eventId: category.eventId, categoryId: category.id }} showDymo={false} />
               <TipIconButton tip={t(language, "tipCategoryEdit")} aria-label={`${t(language, "actionEdit")} ${category.name}`} size="small" onClick={() => openEdit(category)}>
                 <EditIcon fontSize="small" />
               </TipIconButton>

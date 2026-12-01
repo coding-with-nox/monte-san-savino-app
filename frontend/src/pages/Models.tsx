@@ -334,7 +334,11 @@ export default function Models({ language }: ModelsProps) {
     setLevelLock(null);
   }
 
+  // Every new enrollment starts clean: first step, no owner, no team members (the last insert must not leak in).
   function startCreate() {
+    setStep(0);
+    setOwner(null);
+    setMembers([]);
     setLevelLock(null);
     setExpandedId(null);
     setDetail(null);

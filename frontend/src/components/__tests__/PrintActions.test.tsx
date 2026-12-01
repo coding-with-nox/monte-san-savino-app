@@ -34,4 +34,10 @@ describe("PrintActions", () => {
     await userEvent.click(screen.getByRole("button", { name: "Stampa etichetta" }));
     await waitFor(() => expect(apiMock).toHaveBeenCalledWith("/exports/labels/pdf?modelId=m1&lang=it"));
   });
+
+  it("hides the DYMO button when showDymo is false", () => {
+    renderWithProviders(<PrintActions language="it" params={{ categoryId: "c1" }} showDymo={false} />);
+    expect(screen.queryByRole("button", { name: "Stampa etichetta (DYMO)" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Stampa etichetta" })).toBeInTheDocument();
+  });
 });

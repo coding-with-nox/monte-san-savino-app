@@ -17,13 +17,15 @@ interface PrintActionsProps {
   params: PrintParams;
   showList?: boolean;
   showLabel?: boolean;
+  /** DYMO label printing; off where it is not wanted (class rows). */
+  showDymo?: boolean;
 }
 
 /**
  * Shortcuts: print list (GET /exports/models/print), label sheet (GET /exports/labels/pdf)
  * and DYMO label printing (GET /exports/labels/data + DYMO SDK).
  */
-export default function PrintActions({ language, params, showList = true, showLabel = true }: PrintActionsProps) {
+export default function PrintActions({ language, params, showList = true, showLabel = true, showDymo = true }: PrintActionsProps) {
   const toast = useToast();
   const [busy, setBusy] = useState<null | "list" | "label" | "dymo">(null);
 
@@ -56,7 +58,6 @@ export default function PrintActions({ language, params, showList = true, showLa
             </TipIconButton>
       )}
       {showLabel && (
-        <>
           <TipIconButton
               tip={t(language, "tipPrintLabel")}
                 size="small"
@@ -66,6 +67,8 @@ export default function PrintActions({ language, params, showList = true, showLa
               >
                 <LabelIcon fontSize="small" />
               </TipIconButton>
+      )}
+      {showDymo && (
           <TipIconButton
               tip={t(language, "tipPrintDymo")}
                 size="small"
@@ -82,7 +85,6 @@ export default function PrintActions({ language, params, showList = true, showLa
               >
                 <LocalPrintshopIcon fontSize="small" />
               </TipIconButton>
-        </>
       )}
     </Stack>
     </>
