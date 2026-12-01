@@ -100,7 +100,7 @@ describe("Admin tabs load their own data only when opened", () => {
     const dialog = await screen.findByRole("dialog");
     const buttons = within(dialog).getAllByRole("button");
     await user.click(buttons[buttons.length - 1]);
-    expect(await screen.findByText(/Still used by models, classes or coauthors/)).toBeInTheDocument();
+    expect(await screen.findByText(/Still used by models, classes or team members/)).toBeInTheDocument();
   });
 
   it("switching tabs back and forth does not refetch anything", async () => {

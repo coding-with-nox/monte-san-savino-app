@@ -43,6 +43,6 @@ describe("print dictionary", () => {
 
   it("interpolates placeholders in a single pass without re-expanding values", () => {
     expect(pt("en", "pricing.freeEntry", { model: "{name}" })).toBe("Free entry - {name}");
-    expect(pt("it", "pricing.coauthor", { name: "A", surname: "B", role: "R", models: "M" })).toBe("Coautore A B (R) - M");
+    expect(pt("it", "pricing.coauthor", { name: "A", surname: "B", role: "R", models: "M" })).toBe("Membro del team A B (R) - M");
   });
 });

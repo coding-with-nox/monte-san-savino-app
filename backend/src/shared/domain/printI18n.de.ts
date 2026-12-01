@@ -62,7 +62,7 @@ export const DE: Record<PrintKey, string> = {
   "sheet.myEnrollments": "MeineAnmeldungen",
   "pricing.heading": "Anmeldegebühr",
   "pricing.baseFee": "Grundgebühr",
-  "pricing.coauthor": "Mitautor {name} {surname} ({role}) - {models}",
+  "pricing.coauthor": "Teammitglied {name} {surname} ({role}) - {models}",
   "pricing.freeEntry": "Freier Eintritt - {model}",
   "pricing.total": "Gesamt",
   "pricing.grandTotal": "Gesamtsumme",

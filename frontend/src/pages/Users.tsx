@@ -397,7 +397,7 @@ export default function Users({ language }: UsersProps) {
                 <TableCell sx={{ fontWeight: 700 }}>Email</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>{t(language, "usersRolePlaceholder")}</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>{t(language, "usersStatus")}</TableCell>
-                <TableCell align="right" sx={{ width: 80 }} />
+                <TableCell align="right" sx={{ width: 120 }} />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -417,7 +417,11 @@ export default function Users({ language }: UsersProps) {
                       />
                     </Box>
                   </TableCell>
-                  <TableCell align="right">
+                  <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                    {/* DYMO labels of this user's models (narrowed by the selected event, when there is one) */}
+                    <Box component="span" sx={{ display: "inline-flex", verticalAlign: "middle" }}>
+                      <PrintActions language={language} params={{ userId: user.id, eventId: exportEventId || undefined }} showList={false} showLabel={false} />
+                    </Box>
                     <TipIconButton tip={t(language, "tipUserView")} aria-label={`${t(language, "actionView")} ${user.email}`} size="small" onClick={(e) => { e.stopPropagation(); openEditDialog(user.id); }} color="secondary">
                       <VisibilityIcon fontSize="small" />
                     </TipIconButton>
