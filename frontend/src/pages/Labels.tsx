@@ -14,7 +14,7 @@ import PrintIcon from "@mui/icons-material/Print";
 import TableChartIcon from "@mui/icons-material/TableChart";
 import { api } from "../lib/api";
 import { downloadAuthenticatedFile } from "../lib/download";
-import { DymoSdkError, printDymoLabels } from "../lib/dymo";
+import { DymoSdkError, dymoResultMessageKey, dymoResultSeverity, printDymoLabels } from "../lib/dymo";
 import { buildQuery, openHtmlExport } from "../lib/exports";
 import { Language, t } from "../lib/i18n";
 import PageContainer from "../components/PageContainer";
@@ -68,9 +68,7 @@ export default function Labels({ language }: LabelsProps) {
     setPrintingDymo(true);
     try {
       const result = await printDymoLabels({ eventId });
-      if (result === "noPrinter") toast.error(t(language, "labelsDymoNoPrinter"));
-      else if (result === "noData") toast.info(t(language, "printNoLabelData"));
-      else toast.success(t(language, "labelsDymoPrinted"));
+      toast.show(t(language, dymoResultMessageKey(result)), dymoResultSeverity(result));
     } catch (err: any) {
       toast.error(err instanceof DymoSdkError ? t(language, "labelsDymoSdkError") : err?.message ?? String(err));
     } finally {
@@ -120,10 +118,8 @@ export default function Labels({ language }: LabelsProps) {
 
   function printDeskDymo() {
     return runDeskAction("dymo", async () => {
-      const result = await printDymoLabels(deskRange(), `${deskBase()}/desk/labels/data`);
-      if (result === "noPrinter") toast.error(t(language, "labelsDymoNoPrinter"));
-      else if (result === "noData") toast.info(t(language, "printNoLabelData"));
-      else toast.success(t(language, "labelsDymoPrinted"));
+      const result = await printDymoLabels(deskRange(), `${deskBase()}/desk/labels/data`, `${deskBase()}/desk/labels`);
+      toast.show(t(language, dymoResultMessageKey(result)), dymoResultSeverity(result));
     });
   }
 

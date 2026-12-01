@@ -23,6 +23,7 @@ import { api } from "../lib/api";
 import { Language, t } from "../lib/i18n";
 import { DEFAULT_THEME_PRESET, isThemePreset, ThemePreset } from "../lib/theme";
 import ActiveSwitch from "../lib/ActiveSwitch";
+import { detectDymo, DYMO_TEMPLATE_SETTING, isDymoLabelXml } from "../lib/dymo";
 import PageContainer from "../components/PageContainer";
 import SectionCard from "../components/SectionCard";
 import useToast from "../components/useToast";
@@ -63,6 +64,7 @@ export default function Settings({ language }: SettingsProps) {
   const [savingDigits, setSavingDigits] = useState(false);
   const [savingMaxModels, setSavingMaxModels] = useState(false);
   const [savingExcelLayout, setSavingExcelLayout] = useState(false);
+  const [dymoBusy, setDymoBusy] = useState(false);
   const [savingTheme, setSavingTheme] = useState(false);
 
   async function load() {
@@ -210,6 +212,41 @@ export default function Settings({ language }: SettingsProps) {
       setSettings(prev);
     } finally {
       setSavingExcelLayout(false);
+    }
+  }
+
+  /** Saves (or clears, with "") the DYMO label template made in DYMO Connect. */
+  async function saveDymoTemplate(template: string) {
+    setDymoBusy(true);
+    try {
+      await api("/admin/settings", { method: "PUT", body: JSON.stringify({ [DYMO_TEMPLATE_SETTING]: template }) });
+      setSettings((prev) => ({ ...prev, [DYMO_TEMPLATE_SETTING]: template }));
+      toast.success(t(language, "profileSaveButton"));
+    } catch (err: any) {
+      toast.error(err?.message ?? String(err));
+    } finally {
+      setDymoBusy(false);
+    }
+  }
+
+  async function uploadDymoTemplate(file: File | undefined) {
+    if (!file) return;
+    const text = file.size <= 512 * 1024 ? await file.text() : "";
+    if (!isDymoLabelXml(text)) {
+      toast.error(t(language, "settingsDymoInvalid"));
+      return;
+    }
+    await saveDymoTemplate(text);
+  }
+
+  async function checkDymo() {
+    setDymoBusy(true);
+    try {
+      const status = await detectDymo();
+      if (status.state === "ready") toast.success(t(language, "settingsDymoReady").replace("{printer}", status.printer));
+      else toast.show(t(language, status.state === "noPrinter" ? "settingsDymoNoPrinter" : "settingsDymoNoService"), "warning");
+    } finally {
+      setDymoBusy(false);
     }
   }
 
@@ -472,6 +509,37 @@ export default function Settings({ language }: SettingsProps) {
                           disabled={savingExcelLayout || !sheetNameDraft.trim() || !filePrefixDraft.trim()}
                         >
                           {savingExcelLayout ? "..." : t(language, "profileSaveButton")}
+                        </ActionButton>
+                      </Stack>
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>
+                      <Typography>{t(language, "settingsDymoTemplate")}</Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {settings[DYMO_TEMPLATE_SETTING] ? t(language, "settingsDymoTemplateCustom") : t(language, "settingsDymoTemplateDefault")}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ fontSize: 12 }}>{t(language, "settingsDymoTemplateHelp")}</Typography>
+                    </TableCell>
+                    <TableCell align="right">
+                      <Stack direction="row" spacing={1} justifyContent="flex-end" flexWrap="wrap" useFlexGap>
+                        <ActionButton tip={t(language, "tipDymoUpload")} variant="contained" component="label" disabled={dymoBusy}>
+                          {t(language, "settingsDymoUpload")}
+                          <input
+                            hidden
+                            type="file"
+                            accept=".dymo,.label,.xml"
+                            data-testid="dymo-template-input"
+                            onChange={(e) => { void uploadDymoTemplate(e.target.files?.[0]); e.target.value = ""; }}
+                          />
+                        </ActionButton>
+                        {settings[DYMO_TEMPLATE_SETTING] && (
+                          <ActionButton tip={t(language, "tipDymoRemove")} variant="outlined" disabled={dymoBusy} onClick={() => saveDymoTemplate("")}>
+                            {t(language, "settingsDymoRemove")}
+                          </ActionButton>
+                        )}
+                        <ActionButton tip={t(language, "tipDymoCheck")} variant="outlined" disabled={dymoBusy} onClick={checkDymo}>
+                          {t(language, "settingsDymoCheck")}
                         </ActionButton>
                       </Stack>
                     </TableCell>
