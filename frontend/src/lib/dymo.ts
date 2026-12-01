@@ -15,15 +15,6 @@ export class DymoSdkError extends Error {
   }
 }
 
-function esc(value: unknown): string {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
 export function getDymoSdkUrl(): string {
   const configured = import.meta.env.VITE_DYMO_SDK_URL?.trim();
   return configured || DEFAULT_DYMO_SDK_URL;
@@ -43,99 +34,68 @@ export function loadDymoSdk(): Promise<void> {
   });
 }
 
-export function buildDymoLabelXml(row: LabelRow): string {
+/**
+ * Built-in layout: DYMO 11353 (S0722530), 13x25 mm, two labels per row of the roll.
+ * DYMO Connect knows this roll as "30333 1/2 in x 1 in (2 up)": one print is a 1x1 in page with
+ * two labels, the first on top (CODICE) and the second below (CODICE_1). Only the model code is printed.
+ */
+export function buildDymoLabelXml(): string {
   return `<?xml version="1.0" encoding="utf-8"?>
 <DieCutLabel Version="8.0" Units="twips">
   <PaperOrientation>Landscape</PaperOrientation>
-  <Id>LargeAddress</Id>
-  <PaperName>30321 Large Address</PaperName>
+  <Id>Small30333</Id>
+  <PaperName>30333 1/2 in x 1 in (2 up)</PaperName>
   <DrawCommands>
-    <RoundRectangle X="0" Y="0" Width="1638" Height="5040" Rx="270" Ry="270"/>
+    <Path>
+      <FillMode>EvenOdd</FillMode>
+      <RoundRectangle X="0" Y="0" Width="720" Height="1440" Rx="180" Ry="180"/>
+      <RoundRectangle X="720" Y="0" Width="720" Height="1440" Rx="180" Ry="180"/>
+    </Path>
   </DrawCommands>
   <ObjectInfo>
     <TextObject>
-      <Name>TEXT_USER</Name>
+      <Name>CODICE</Name>
       <ForeColor Alpha="255" Red="0" Green="0" Blue="0"/>
       <BackColor Alpha="0" Red="255" Green="255" Blue="255"/>
       <LinkedObjectName></LinkedObjectName>
       <Rotation>Rotation0</Rotation>
       <IsMirrored>False</IsMirrored>
       <IsVariable>True</IsVariable>
-      <HorizontalAlignment>Left</HorizontalAlignment>
+      <HorizontalAlignment>Center</HorizontalAlignment>
       <VerticalAlignment>Middle</VerticalAlignment>
       <TextFitMode>ShrinkToFit</TextFitMode>
       <UseFullFontHeight>True</UseFullFontHeight>
       <Verticalized>False</Verticalized>
       <StyledText>
-        <Element><String>${esc(row.utente)}</String><Attributes><Font Family="Arial" Size="10" Bold="True" Italic="False" Underline="False" Strikeout="False"/></Attributes></Element>
+        <Element><String></String><Attributes><Font Family="Arial" Size="16" Bold="True" Italic="False" Underline="False" Strikeout="False"/></Attributes></Element>
       </StyledText>
     </TextObject>
-    <Bounds X="336" Y="100" Width="4600" Height="360"/>
+    <Bounds X="150" Y="90" Width="1180" Height="540"/>
   </ObjectInfo>
   <ObjectInfo>
     <TextObject>
-      <Name>TEXT_CAT</Name>
+      <Name>CODICE_1</Name>
       <ForeColor Alpha="255" Red="0" Green="0" Blue="0"/>
       <BackColor Alpha="0" Red="255" Green="255" Blue="255"/>
       <LinkedObjectName></LinkedObjectName>
       <Rotation>Rotation0</Rotation>
       <IsMirrored>False</IsMirrored>
       <IsVariable>True</IsVariable>
-      <HorizontalAlignment>Left</HorizontalAlignment>
+      <HorizontalAlignment>Center</HorizontalAlignment>
       <VerticalAlignment>Middle</VerticalAlignment>
       <TextFitMode>ShrinkToFit</TextFitMode>
       <UseFullFontHeight>True</UseFullFontHeight>
       <Verticalized>False</Verticalized>
       <StyledText>
-        <Element><String>${esc(row.categoria)}</String><Attributes><Font Family="Arial" Size="9" Bold="False" Italic="False" Underline="False" Strikeout="False"/></Attributes></Element>
+        <Element><String></String><Attributes><Font Family="Arial" Size="16" Bold="True" Italic="False" Underline="False" Strikeout="False"/></Attributes></Element>
       </StyledText>
     </TextObject>
-    <Bounds X="336" Y="460" Width="4600" Height="320"/>
-  </ObjectInfo>
-  <ObjectInfo>
-    <TextObject>
-      <Name>TEXT_MODEL</Name>
-      <ForeColor Alpha="255" Red="0" Green="0" Blue="0"/>
-      <BackColor Alpha="0" Red="255" Green="255" Blue="255"/>
-      <LinkedObjectName></LinkedObjectName>
-      <Rotation>Rotation0</Rotation>
-      <IsMirrored>False</IsMirrored>
-      <IsVariable>True</IsVariable>
-      <HorizontalAlignment>Left</HorizontalAlignment>
-      <VerticalAlignment>Middle</VerticalAlignment>
-      <TextFitMode>ShrinkToFit</TextFitMode>
-      <UseFullFontHeight>True</UseFullFontHeight>
-      <Verticalized>False</Verticalized>
-      <StyledText>
-        <Element><String>${esc(row.nomeModello)}</String><Attributes><Font Family="Arial" Size="9" Bold="False" Italic="False" Underline="False" Strikeout="False"/></Attributes></Element>
-      </StyledText>
-    </TextObject>
-    <Bounds X="336" Y="780" Width="4600" Height="320"/>
-  </ObjectInfo>
-  <ObjectInfo>
-    <TextObject>
-      <Name>TEXT_CODE</Name>
-      <ForeColor Alpha="255" Red="0" Green="0" Blue="0"/>
-      <BackColor Alpha="0" Red="255" Green="255" Blue="255"/>
-      <LinkedObjectName></LinkedObjectName>
-      <Rotation>Rotation0</Rotation>
-      <IsMirrored>False</IsMirrored>
-      <IsVariable>True</IsVariable>
-      <HorizontalAlignment>Left</HorizontalAlignment>
-      <VerticalAlignment>Middle</VerticalAlignment>
-      <TextFitMode>ShrinkToFit</TextFitMode>
-      <UseFullFontHeight>True</UseFullFontHeight>
-      <Verticalized>False</Verticalized>
-      <StyledText>
-        <Element><String>${esc(row.codice)}</String><Attributes><Font Family="Arial" Size="10" Bold="True" Italic="False" Underline="False" Strikeout="False"/></Attributes></Element>
-      </StyledText>
-    </TextObject>
-    <Bounds X="336" Y="1100" Width="4600" Height="360"/>
+    <Bounds X="150" Y="810" Width="1180" Height="540"/>
   </ObjectInfo>
 </DieCutLabel>`;
 }
 
-/** Setting with the label template saved from DYMO Connect (.dymo or .label XML). Empty: built-in 30321 layout. */
+/** Setting with the label template saved from DYMO Connect (.dymo or .label XML). Empty: built-in 11353 layout. */
 export const DYMO_TEMPLATE_SETTING = "dymoLabelTemplate";
 
 /** Text objects a template may contain; each is filled with the matching label field. */
@@ -193,19 +153,24 @@ async function loadTemplate(): Promise<string> {
   }
 }
 
-/** Prints the rows on the DYMO: the saved template when there is one, else the built-in layout. */
+/**
+ * Prints the rows on the DYMO with the saved template, else the built-in 11353 layout.
+ * A layout with "_1" objects (two labels per print) takes two rows per print; a missing second row stays blank.
+ */
 async function printRows(printer: string, rows: LabelRow[]): Promise<void> {
   const fw = dymo.label.framework;
   const template = await loadTemplate();
-  const label = template ? fw.openLabelXml(template) : null;
-  const names: string[] = label ? label.getObjectNames() : [];
-  for (const row of rows) {
-    if (!label) {
-      fw.openLabelXml(buildDymoLabelXml(row)).print(printer);
-      continue;
-    }
-    const values = templateValues(row);
-    for (const field of DYMO_TEMPLATE_FIELDS) if (names.includes(field)) label.setObjectText(field, values[field]);
+  const label = fw.openLabelXml(template || buildDymoLabelXml());
+  const names: string[] = label.getObjectNames();
+  const suffixes = names.some((n) => n.endsWith("_1")) ? ["", "_1"] : [""];
+  for (let i = 0; i < rows.length; i += suffixes.length) {
+    suffixes.forEach((suffix, k) => {
+      const values = rows[i + k] ? templateValues(rows[i + k]) : null;
+      for (const field of DYMO_TEMPLATE_FIELDS) {
+        const object = field + suffix;
+        if (names.includes(object)) label.setObjectText(object, values ? values[field] : "");
+      }
+    });
     label.print(printer);
   }
 }

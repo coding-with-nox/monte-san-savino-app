@@ -24,7 +24,7 @@ function installDymo(opts: { service: boolean; printers?: FakePrinter[]; objectN
     init: vi.fn((cb: (env: unknown) => void) => cb({ isWebServicePresent: opts.service })),
     checkEnvironment: vi.fn(() => ({ isWebServicePresent: opts.service })),
     getPrintersAsync: vi.fn(async () => opts.printers ?? []),
-    openLabelXml: vi.fn(() => label)
+    openLabelXml: vi.fn((_xml: string) => label)
   };
   (globalThis as any).dymo = { label: { framework } };
   return { framework, label };
@@ -68,14 +68,18 @@ describe("DYMO printing", () => {
     expect(openHtmlExportMock).toHaveBeenCalledWith("/exports/events/e1/desk/labels", { from: "3" });
   });
 
-  it("prints every row with the built-in layout when there is no template", async () => {
-    const { framework, label } = installDymo({ service: true, printers: [LW550] });
-    routeApi();
+  it("prints two codes per print with the built-in 11353 layout", async () => {
+    const { framework, label } = installDymo({ service: true, printers: [LW550], objectNames: ["CODICE", "CODICE_1"] });
+    routeApi({}, [...ROWS, { utente: "C", categoria: "X", nomeModello: "Drago", codice: "MSS00003" }]);
     expect(await printDymoLabels({ eventId: "e1" })).toBe("printed");
-    expect(framework.openLabelXml).toHaveBeenCalledTimes(2);
-    expect(String(framework.openLabelXml.mock.calls[0][0])).toContain("Mario Rossi");
-    expect(label.print).toHaveBeenCalledWith("DYMO LabelWriter 550");
+    expect(framework.openLabelXml).toHaveBeenCalledTimes(1);
+    expect(String(framework.openLabelXml.mock.calls[0][0])).toContain("Small30333");
+    expect(label.setObjectText.mock.calls).toEqual([
+      ["CODICE", "MSS00001"], ["CODICE_1", "MSS00002"],
+      ["CODICE", "MSS00003"], ["CODICE_1", ""]
+    ]);
     expect(label.print).toHaveBeenCalledTimes(2);
+    expect(label.print).toHaveBeenCalledWith("DYMO LabelWriter 550");
     expect(openHtmlExportMock).not.toHaveBeenCalled();
   });
 
