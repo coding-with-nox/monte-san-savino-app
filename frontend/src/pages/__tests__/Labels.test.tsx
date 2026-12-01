@@ -9,7 +9,10 @@ vi.mock("../../lib/api", () => ({ ApiError: class extends Error {}, api: (...a: 
 const downloadMock = vi.fn();
 vi.mock("../../lib/download", () => ({ downloadAuthenticatedFile: (...a: unknown[]) => downloadMock(...a) }));
 const dymoMock = vi.fn();
-vi.mock("../../lib/dymo", () => ({ DymoSdkError: class extends Error {}, printDymoLabels: (...a: unknown[]) => dymoMock(...a) }));
+vi.mock("../../lib/dymo", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/dymo")>()),
+  printDymoLabels: (...a: unknown[]) => dymoMock(...a)
+}));
 
 import Labels from "../Labels";
 
@@ -72,7 +75,11 @@ describe("Labels: front desk prints", () => {
     await user.type(screen.getByLabelText("From participant number"), "3");
     await user.click(screen.getByRole("button", { name: "DYMO labels" }));
     await waitFor(() =>
-      expect(dymoMock).toHaveBeenCalledWith({ from: "3", to: undefined }, "/exports/events/e1/desk/labels/data")
+      expect(dymoMock).toHaveBeenCalledWith(
+        { from: "3", to: undefined },
+        "/exports/events/e1/desk/labels/data",
+        "/exports/events/e1/desk/labels"
+      )
     );
     expect(await screen.findByText("Labels sent to DYMO printer.")).toBeInTheDocument();
   });

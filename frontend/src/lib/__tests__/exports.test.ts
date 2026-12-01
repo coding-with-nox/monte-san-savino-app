@@ -27,7 +27,7 @@ describe("dymo helpers", () => {
     expect(xml).not.toContain("<String><c>");
   });
 
-  it("uses an https SDK url by default", () => {
-    expect(getDymoSdkUrl().startsWith("https://")).toBe(true);
+  it("loads the self-hosted DYMO Connect framework by default", () => {
+    expect(getDymoSdkUrl()).toBe("/vendor/dymo.connect.framework.js");
   });
 });

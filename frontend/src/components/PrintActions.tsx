@@ -4,7 +4,7 @@ import PrintIcon from "@mui/icons-material/Print";
 import LabelIcon from "@mui/icons-material/Label";
 import LocalPrintshopIcon from "@mui/icons-material/LocalPrintshop";
 import { Language, t } from "../lib/i18n";
-import { DymoSdkError, printDymoLabels } from "../lib/dymo";
+import { DymoSdkError, dymoResultMessageKey, dymoResultSeverity, printDymoLabels } from "../lib/dymo";
 import { openHtmlExport } from "../lib/exports";
 import useToast from "./useToast";
 import { TipIconButton } from "./ActionButton";
@@ -77,9 +77,7 @@ export default function PrintActions({ language, params, showList = true, showLa
                 onClick={() =>
                   run("dymo", async () => {
                     const result = await printDymoLabels(params as Record<string, string | undefined>);
-                    if (result === "noPrinter") toast.error(t(language, "labelsDymoNoPrinter"));
-                    else if (result === "noData") toast.info(t(language, "printNoLabelData"));
-                    else toast.success(t(language, "labelsDymoPrinted"));
+                    toast.show(t(language, dymoResultMessageKey(result)), dymoResultSeverity(result));
                   })
                 }
               >
