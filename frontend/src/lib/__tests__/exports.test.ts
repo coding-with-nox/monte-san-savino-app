@@ -20,11 +20,12 @@ describe("exports helpers", () => {
 });
 
 describe("dymo helpers", () => {
-  it("escapes XML special characters in label data", () => {
-    const xml = buildDymoLabelXml({ utente: "A & B", categoria: "<c>", nomeModello: "\"m\"", codice: "1" });
-    expect(xml).toContain("A &amp; B");
-    expect(xml).toContain("&lt;c&gt;");
-    expect(xml).not.toContain("<String><c>");
+  it("builds the 11353 layout: two labels per print, code only", () => {
+    const xml = buildDymoLabelXml();
+    expect(xml).toContain("<PaperName>30333 1/2 in x 1 in (2 up)</PaperName>");
+    expect(xml).toContain("<Name>CODICE</Name>");
+    expect(xml).toContain("<Name>CODICE_1</Name>");
+    expect(xml).not.toContain("UTENTE");
   });
 
   it("loads the self-hosted DYMO Connect framework by default", () => {
