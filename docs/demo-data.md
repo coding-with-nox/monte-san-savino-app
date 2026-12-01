@@ -4,6 +4,21 @@ The demo data is created at backend start-up only when **`SEED_DEMO=true`**, `NO
 
 To load it on a dev database that already has data, start from an empty database (for example, remove the Postgres volume of the dev stack). This deletes all the dev data.
 
+## Local demo stack (keeps your dev data)
+
+`docker-compose.demo.yml` is a separate local stack: its own project (`mss-demo`), database and volumes. It does not touch the dev stack and needs no `.env`.
+
+```bash
+docker compose -f docker-compose.demo.yml up -d     # app on http://localhost:5174, Postgres on 127.0.0.1:5433
+docker compose -f docker-compose.demo.yml down -v   # deletes the demo data; the next "up" loads it again
+```
+
+- The schema comes from `drizzle-kit push`. The data comes from `docker/postgres/demo/populate_demo.sql`, loaded once on an empty database by `load-demo.sh`.
+- At load time every date moves forward by the days passed since the file was generated, so the scenario below is always "today".
+- The secrets in the file are fixed demo values and every port is on `127.0.0.1`. Never use it on a server.
+- After a schema or seed change, regenerate the file from a database seeded with `SEED_DEMO=true`:
+  `PGHOST=… PGUSER=… PGPASSWORD=… bash docker/postgres/demo/generate.sh <database> > docker/postgres/demo/populate_demo.sql`
+
 ## Accounts
 
 | Role | Email | Password |
