@@ -8,6 +8,8 @@ To load it on a dev database that already has data, start from an empty database
 
 `docker-compose.demo.yml` is a separate local stack: its own project (`mss-demo`), database and volumes. It does not touch the dev stack and needs no `.env`.
 
+On Windows: `.\start.demo.ps1` (start), `.\start.demo.ps1 -Reset` (load the demo data again from scratch), `.\start.demo.ps1 -Stop`. Other systems:
+
 ```bash
 docker compose -f docker-compose.demo.yml up -d     # app on http://localhost:5174, Postgres on 127.0.0.1:5433
 docker compose -f docker-compose.demo.yml down -v   # deletes the demo data; the next "up" loads it again
