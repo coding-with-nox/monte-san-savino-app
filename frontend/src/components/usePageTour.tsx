@@ -1,12 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Language, t, TranslationKey } from "../lib/i18n";
-import {
-  canSeeTour, isTourSeen, markTourSeen, resetTours, TourContext, TourDef, TOURS, toursAutoStartDisabled, tourSteps
-} from "../lib/tours";
+import { canSeeTour, TourContext, TourDef, TOURS, tourSteps } from "../lib/tours";
 import GuidedTour, { findTourTarget, GuidedStep, isElementVisible } from "./GuidedTour";
 
-/** Time the page must stay unchanged before a tour starts by itself (data loading, transitions). */
+/** Time the page must stay unchanged before a requested tour starts (data loading, transitions). */
 export const TOUR_SETTLE_MS = 500;
 
 /** Tour of what is on screen: the visible tab/panel wins over the page itself. */
@@ -32,13 +30,11 @@ const onScreen = (steps: GuidedStep[]) => steps.filter((s) => s.target && findTo
 
 /**
  * Tour of the current page, same pattern as useConfirm/useToast: `start` for the "?" button,
- * `replayAll` to forget what was already shown, `node` to render. Each tour also starts by itself
- * the first time its page is opened.
+ * `node` to render. A tour starts only when asked (the "?" button or the help page), never by itself.
  */
 export default function usePageTour(language: Language, ctx: TourContext) {
   const location = useLocation();
   const [running, setRunning] = useState<{ id: string; steps: GuidedStep[] } | null>(null);
-  const [epoch, setEpoch] = useState(0);
   const runningRef = useRef(false);
   runningRef.current = running !== null;
   const handledRequest = useRef("");
@@ -46,25 +42,23 @@ export default function usePageTour(language: Language, ctx: TourContext) {
   useEffect(() => { setRunning(null); }, [location.pathname]);
 
   const open = useCallback((tour: TourDef, steps: GuidedStep[]) => {
-    markTourSeen(tour.id);
     runningRef.current = true;
     setRunning({ id: tour.id, steps });
   }, []);
 
   useEffect(() => {
-    let timer: number | undefined;
-    // Set by the help page ("start the tour").
+    // Set by the help page ("start the tour"): the only request besides the "?" button.
     const requested = (location.state as { startTour?: string } | null)?.startTour;
+    if (!requested) return;
+    let timer: number | undefined;
     const attempt = () => {
       // Never start over a dialog, menu or drawer: they own the focus.
       if (runningRef.current || document.querySelector(".MuiModal-root")) return;
       const tour = activeTour(location.pathname, ctx);
-      if (!tour) return;
-      const asked = requested === tour.id && handledRequest.current !== location.key;
-      if (!asked && (toursAutoStartDisabled() || isTourSeen(tour.id))) return;
+      if (!tour || requested !== tour.id || handledRequest.current === location.key) return;
       const steps = onScreen(resolveSteps(tour, ctx, language));
       if (steps.length === 0) return;
-      if (asked) handledRequest.current = location.key;
+      handledRequest.current = location.key;
       open(tour, steps);
     };
     const schedule = () => {
@@ -78,7 +72,7 @@ export default function usePageTour(language: Language, ctx: TourContext) {
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, [location.pathname, location.key, location.state, ctx, language, epoch, open]);
+  }, [location.pathname, location.key, location.state, ctx, language, open]);
 
   const start = useCallback(() => {
     const tour = activeTour(location.pathname, ctx);
@@ -91,16 +85,11 @@ export default function usePageTour(language: Language, ctx: TourContext) {
     }]);
   }, [location.pathname, ctx, language, open]);
 
-  const replayAll = useCallback(() => {
-    resetTours();
-    setEpoch((e) => e + 1);
-  }, []);
-
   const close = useCallback(() => setRunning(null), []);
 
   const node = running ? (
     <GuidedTour key={running.id} language={language} open steps={running.steps} onClose={close} />
   ) : null;
 
-  return { start, replayAll, node };
+  return { start, node };
 }

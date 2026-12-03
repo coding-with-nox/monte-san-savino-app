@@ -45,7 +45,6 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import PrivacyTipIcon from "@mui/icons-material/PrivacyTip";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
-import ReplayIcon from "@mui/icons-material/Replay";
 import ShareIcon from "@mui/icons-material/Share";
 import Login from "./pages/Login";
 const Judge = lazy(() => import("./pages/Judge"));
@@ -397,10 +396,6 @@ export default function App() {
                     <TipMenuItem tip={t(language, "tipMenuProfile")} component={RouterLink} to="/profile" onClick={() => setAvatarMenuAnchor(null)}>
                       <ListItemIcon><PersonIcon fontSize="small" /></ListItemIcon>
                       {t(language, "navProfile")}
-                    </TipMenuItem>
-                    <TipMenuItem tip={t(language, "tipMenuReplayTours")} onClick={() => { setAvatarMenuAnchor(null); tour.replayAll(); }}>
-                      <ListItemIcon><ReplayIcon fontSize="small" /></ListItemIcon>
-                      {t(language, "tourReplay")}
                     </TipMenuItem>
                     <Divider />
                     <TipMenuItem tip={t(language, "tipLogout")} onClick={handleLogout}>
