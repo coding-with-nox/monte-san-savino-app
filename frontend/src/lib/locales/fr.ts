@@ -669,7 +669,7 @@ export const fr: Record<TranslationKey, string> = {
   feesFreeHelp: "Les catégories gratuites ne demandent aucun frais. Activez-les dans l'onglet Concours.",
   feesFreeNone: "Aucune catégorie gratuite.",
   rulesFeeTitle: "Frais de base",
-  rulesFeeHelp: "Facturés une fois par événement (1 à 50 modèles). Les tarifs des membres de l'équipe se définissent dans l'onglet Catalogue.",
+  rulesFeeHelp: "Facturés une fois par événement (1 à 50 modèles).",
   rulesFeeLabel: "Frais de base en euros",
   rulesVisibilityTitle: "Visibilité des sections par rôle",
   rulesVisibilityHelp: "Choisissez les sections visibles pour chaque rôle. Les administrateurs voient toujours tout.",

@@ -669,7 +669,7 @@ export const es: Record<TranslationKey, string> = {
   feesFreeHelp: "Las categorías gratuitas no cobran cuota. Se activan en la pestaña Concurso.",
   feesFreeNone: "No hay categorías gratuitas.",
   rulesFeeTitle: "Cuota base",
-  rulesFeeHelp: "Se cobra una vez por evento (de 1 a 50 modelos). Los precios de miembro del equipo se configuran en la pestaña Catálogo.",
+  rulesFeeHelp: "Se cobra una vez por evento (de 1 a 50 modelos).",
   rulesFeeLabel: "Cuota base en euros",
   rulesVisibilityTitle: "Visibilidad de las secciones por rol",
   rulesVisibilityHelp: "Elige qué secciones ve cada rol. Los administradores lo ven siempre todo.",

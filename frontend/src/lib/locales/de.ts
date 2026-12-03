@@ -669,7 +669,7 @@ export const de: Record<TranslationKey, string> = {
   feesFreeHelp: "Kostenlose Kategorien sind gebührenfrei. Aktivierung im Tab Wettbewerb.",
   feesFreeNone: "Keine kostenlosen Kategorien.",
   rulesFeeTitle: "Grundgebühr",
-  rulesFeeHelp: "Wird einmal pro Event berechnet (1 bis 50 Modelle). Die Preise für Teammitglieder werden im Reiter Katalog festgelegt.",
+  rulesFeeHelp: "Wird einmal pro Event berechnet (1 bis 50 Modelle).",
   rulesFeeLabel: "Grundgebühr in Euro",
   rulesVisibilityTitle: "Sichtbarkeit der Bereiche nach Rolle",
   rulesVisibilityHelp: "Wähle, welche Bereiche jede Rolle sieht. Admins sehen immer alles.",
