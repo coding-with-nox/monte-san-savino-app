@@ -2,7 +2,7 @@ import { ROLES, type Role } from "./Role";
 
 /** Stable keys of the app sections whose visibility the admin can configure per role. */
 export const SECTIONS = [
-  "dashboard", "stats", "judge", "podium", "enrollments", "models",
+  "dashboard", "stats", "jury", "judge", "podium", "enrollments", "models",
   "labels", "checkin", "users", "teams", "settings", "admin"
 ] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -17,7 +17,7 @@ export const DEFAULT_SECTION_VISIBILITY: SectionVisibility = {
   user: USER,
   staff: STAFF,
   judge: JUDGE,
-  jury_president: [...JUDGE, "stats"],
+  jury_president: [...JUDGE, "stats", "jury"],
   manager: SECTIONS.filter((s) => s !== "settings"),
   admin: [...SECTIONS]
 };

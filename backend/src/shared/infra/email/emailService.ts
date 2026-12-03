@@ -115,6 +115,28 @@ export class EmailService {
     }
   }
 
+  /** Judges only: a generic nudge to close the assigned classes. No exhibitor data is ever included. */
+  async sendJudgeReminder(params: { to: string }): Promise<boolean> {
+    if (!this.resend) {
+      logger.warn({ to: params.to }, "Judge reminder skipped (no API key)");
+      return false;
+    }
+    try {
+      await this.resend.emails.send({
+        from: this.fromEmail,
+        to: params.to,
+        subject: "Giudizi da completare / Judging to complete — Miniatures Contest",
+        html: `<p><strong>IT:</strong> Hai ancora classi da completare nella giuria. Accedi all'app per completare la valutazione.</p>
+        <p><strong>EN:</strong> You still have judging classes to complete. Sign in to the app to finish your evaluation.</p>`
+      });
+      logger.info({ to: params.to }, "Judge reminder sent");
+      return true;
+    } catch (err) {
+      logger.error({ err, to: params.to }, "Failed to send judge reminder");
+      return false;
+    }
+  }
+
   // TODO: called by scheduler or admin endpoint, 7 days before enrollment close date
   async sendIncompleteRegistrationReminder(params: {
     to: string;

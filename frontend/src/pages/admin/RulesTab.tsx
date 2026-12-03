@@ -58,6 +58,7 @@ const REGISTRATION_OPTIONS: Record<RegistrationStatus, { label: TranslationKey; 
 const SECTION_KEYS: Record<string, TranslationKey> = {
   dashboard: "sectionDashboard",
   stats: "sectionStats",
+  jury: "sectionJury",
   judge: "sectionJudge",
   podium: "sectionPodium",
   enrollments: "sectionEnrollments",

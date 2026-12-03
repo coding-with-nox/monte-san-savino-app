@@ -133,17 +133,25 @@ describe("integration live statistics: awards live view and statistics overview"
   it("overview: honors summary (catalogue, assigned, exhibitor and class of the assignment) and commended total", async () => {
     const res = await overview(president.token);
     expect(res.status).toBe(200);
+    // the jury president sees the honor and its class, never the exhibitor name
     expect(res.json.honors).toEqual({
       total: 2,
       assigned: 1,
-      list: [{ code: "bos", name: "Best Of Show", exhibitor: "Anna Rossi", categoryName: "C2", displayNumber: 2 }]
+      list: [{ code: "bos", name: "Best Of Show", exhibitor: "", categoryName: "C2", displayNumber: 2 }]
     });
     // the closed class C2 has one award with medalRank 1 (Highly Commended)
     expect(res.json.commendedTotal).toBe(1);
-    // existing fields still there; zero-model users: every user of the event's models is excluded
+    // existing fields still there; the president gets the zero-model count without the list
     expect(res.json.usersByCountry).toBeDefined();
-    expect(res.json.zeroModelUsers.count).toBe(res.json.zeroModelUsers.list.length);
-    expect(res.json.zeroModelUsers.list.map((u: any) => u.userId)).not.toContain(exhibitor.id);
-    expect(res.json.zeroModelUsers.list.every((u: any) => typeof u.userId === "string")).toBe(true);
+    expect(res.json.zeroModelUsers.list).toEqual([]);
+    expect(JSON.stringify(res.json)).not.toContain("Anna Rossi");
+
+    // managers keep the names: zero-model users are listed, every user of the event's models is excluded
+    const admin = await createUser("manager");
+    const full = await overview(admin.token);
+    expect(full.json.honors.list[0].exhibitor).toBe("Anna Rossi");
+    expect(full.json.zeroModelUsers.count).toBe(full.json.zeroModelUsers.list.length);
+    expect(full.json.zeroModelUsers.list.map((u: any) => u.userId)).not.toContain(exhibitor.id);
+    expect(full.json.zeroModelUsers.list.every((u: any) => typeof u.userId === "string")).toBe(true);
   }, { timeout: LIVE_TIMEOUT });
 });

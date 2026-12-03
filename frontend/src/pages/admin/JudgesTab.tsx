@@ -29,6 +29,7 @@ import { VOTING_ROLES, type Role } from "../../lib/auth";
 import { openHtmlExport } from "../../lib/exports";
 import { Language, t } from "../../lib/i18n";
 import SectionCard from "../../components/SectionCard";
+import JudgeMonitoring from "../../components/JudgeMonitoring";
 import PageSkeleton from "../../components/PageSkeleton";
 import { useConfirm } from "../../components/ConfirmDialog";
 import useToast from "../../components/useToast";
@@ -38,11 +39,6 @@ import type { AdminData } from "./useAdminData";
 import { ActionButton, TipIconButton } from "../../components/ActionButton";
 
 type JudgeAssignmentEntry = { id: string; eventId: string; judgeId: string; categoryId?: string | null; standingIn?: boolean };
-type MonitoringRow = {
-  categoryId: string; categoryName: string; status: string;
-  totalModels: number; scoredModels: number; percentComplete: number;
-  totalJudges: number; completedJudges: number;
-};
 
 export default function JudgesTab({ language, data }: { language: Language; data: AdminData }) {
   const { events, categories, eventName, categoryName } = data;
@@ -55,7 +51,6 @@ export default function JudgesTab({ language, data }: { language: Language; data
   const [editing, setEditing] = useState<JudgeAssignmentEntry | null>(null);
   const [editForm, setEditForm] = useState({ eventId: "", judgeId: "", categoryId: "", standingIn: false });
   const [monitoringEventId, setMonitoringEventId] = useState("");
-  const [monitoringData, setMonitoringData] = useState<MonitoringRow[]>([]);
   const [sheetsBusy, setSheetsBusy] = useState(false);
 
   const { loading, errors, reload } = useSections(language, () => [
@@ -139,13 +134,6 @@ export default function JudgesTab({ language, data }: { language: Language; data
     } finally {
       setSheetsBusy(false);
     }
-  }
-
-  async function loadMonitoring(eventId: string) {
-    if (!eventId) { setMonitoringData([]); return; }
-    try {
-      setMonitoringData(await api<MonitoringRow[]>(`/awards/monitoring/${encodeURIComponent(eventId)}`));
-    } catch { setMonitoringData([]); }
   }
 
   return (
@@ -252,21 +240,12 @@ export default function JudgesTab({ language, data }: { language: Language; data
       )}
 
       <SectionCard tourId="admin-judges-monitor" title={t(language, "judgeMonitorTitle")}>
-        <Stack spacing={2}>
-          <Stack direction="row" spacing={2} alignItems="center">
-            <FormControl size="small" sx={{ minWidth: 220 }}>
-              <InputLabel>{t(language, "adminJudgeEventPlaceholder")}</InputLabel>
-              <Select
-                value={monitoringEventId}
-                label={t(language, "adminJudgeEventPlaceholder")}
-                onChange={(e) => { setMonitoringEventId(e.target.value); void loadMonitoring(e.target.value); }}
-              >
-                {events.map((ev) => <MenuItem key={ev.id} value={ev.id}>{ev.name}</MenuItem>)}
-              </Select>
-            </FormControl>
-            <ActionButton tip={t(language, "tipMonitorRefresh")} size="small" variant="outlined" onClick={() => loadMonitoring(monitoringEventId)} disabled={!monitoringEventId}>
-              {t(language, "adminRefreshButton")}
-            </ActionButton>
+        <JudgeMonitoring
+          language={language}
+          events={events}
+          eventId={monitoringEventId}
+          onEventChange={setMonitoringEventId}
+          headerActions={(
             <ActionButton
               tip={t(language, "tipJudgeSheets")}
               size="small"
@@ -277,35 +256,8 @@ export default function JudgesTab({ language, data }: { language: Language; data
             >
               {t(language, "judgeSheetsButton")}
             </ActionButton>
-          </Stack>
-
-          {monitoringData.map((cat) => (
-            <Box key={cat.categoryId} sx={{ border: "1px solid", borderColor: "divider", borderRadius: 1, p: 1.5 }}>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
-                <Typography variant="subtitle2">{cat.categoryName}</Typography>
-                <Chip
-                  size="small"
-                  label={cat.status === "closed" ? t(language, "adminCategoryClosed") : t(language, "adminCategoryOpen")}
-                  color={cat.status === "closed" ? "default" : "success"}
-                />
-              </Stack>
-              <Stack direction="row" spacing={2}>
-                <Typography variant="body2" color="text.secondary">
-                  {t(language, "judgePercentComplete")}: {cat.percentComplete}% ({cat.scoredModels}/{cat.totalModels})
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {t(language, "judgeCompletedCount")}: {cat.completedJudges}/{cat.totalJudges}
-                </Typography>
-              </Stack>
-              <Box sx={{ mt: 0.5, height: 6, bgcolor: "grey.200", borderRadius: 3 }}>
-                <Box sx={{ height: 6, bgcolor: cat.status === "closed" ? "grey.500" : "primary.main", borderRadius: 3, width: `${cat.percentComplete}%` }} />
-              </Box>
-            </Box>
-          ))}
-          {monitoringData.length === 0 && monitoringEventId && (
-            <Typography variant="body2" color="text.secondary">{t(language, "adminNoData")}</Typography>
           )}
-        </Stack>
+        />
       </SectionCard>
 
       {toast.node}
