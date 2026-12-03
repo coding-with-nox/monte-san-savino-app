@@ -38,7 +38,7 @@ describe("Admin tabs load their own data only when opened", () => {
     await waitFor(() => expect(paths()).toContain("/admin/event-campaigns"));
     expect([...new Set(paths())].sort()).toEqual(["/admin/event-campaigns", "/categories", "/events"]);
     for (const p of ["/admin/users", "/admin/judges/assignments", "/sponsors", "/awards/mentions",
-      "/admin/modification-requests", "/admin/models", "/admin/levels", "/admin/member-roles"]) {
+      "/admin/modification-requests", "/admin/models", "/admin/levels"]) {
       expect(count(p)).toBe(0);
     }
   });
@@ -75,14 +75,24 @@ describe("Admin tabs load their own data only when opened", () => {
     expect(count("/awards/mentions")).toBe(0);
   });
 
-  it("the catalog tab fetches levels, member roles and models", async () => {
+  it("the catalog tab fetches levels and models (member roles are in the fees tab)", async () => {
     const user = userEvent.setup();
     renderAdmin();
     const tabs = await screen.findAllByRole("tab");
     await user.click(tabs[4]);
     await waitFor(() => expect(count("/admin/levels")).toBe(1));
-    expect(count("/admin/member-roles")).toBe(1);
+    expect(count("/admin/member-roles")).toBe(0);
     expect(count("/admin/models")).toBe(1);
+  });
+
+  it("the fees tab fetches member roles and the base fee, not the models", async () => {
+    const user = userEvent.setup();
+    renderAdmin();
+    const tabs = await screen.findAllByRole("tab");
+    await user.click(tabs[5]);
+    await waitFor(() => expect(count("/admin/member-roles")).toBe(1));
+    expect(count("/settings")).toBe(1);
+    expect(count("/admin/models")).toBe(0);
   });
 
   it("the catalog tab explains why a level in use cannot be deleted", async () => {

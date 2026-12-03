@@ -25,10 +25,10 @@ test.describe("Navigation — admin role", () => {
     await expect(page).toHaveURL("/admin");
   });
 
-  test("settings page accessible to admin role", async ({ page }) => {
+  test("settings redirect to the settings tab of the admin panel", async ({ page }) => {
     await page.goto("/settings");
     await waitForApp(page);
-    await expect(page).toHaveURL("/settings");
+    await expect(page).toHaveURL(/\/admin\?tab=settings$/);
   });
 
   test("public events page loads without auth", async ({ page }) => {

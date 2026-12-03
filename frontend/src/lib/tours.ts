@@ -167,17 +167,23 @@ export const TOURS: TourDef[] = [
     steps: [
       { target: "admin-move", key: "tourAdminCatalogAdminMove" },
       { target: "admin-import", key: "tourAdminCatalogAdminImport" },
-      { target: "admin-levels", key: "tourAdminCatalogAdminLevels" },
-      { target: "admin-roles", key: "tourAdminCatalogAdminRoles" }
+      { target: "admin-levels", key: "tourAdminCatalogAdminLevels" }
     ]
   },
   {
     id: "admin-rules", key: "tourAdminRules", path: "/admin", scope: "admin-rules", audience: "admin", section: "admin", helpPath: "/admin?tab=rules",
     steps: [
-      { target: "rules-fee", key: "tourAdminRulesRulesFee" },
       { target: "rules-visibility", key: "tourAdminRulesRulesVisibility" },
       { target: "rules-permissions", key: "tourAdminRulesRulesPermissions" },
       { target: "rules-prize", key: "tourAdminRulesRulesPrize" }
+    ]
+  },
+  {
+    id: "admin-fees", key: "tourAdminFees", path: "/admin", scope: "admin-fees", audience: "manager", section: "admin", helpPath: "/admin?tab=fees",
+    steps: [
+      { target: "rules-fee", key: "tourAdminRulesRulesFee" },
+      { target: "admin-roles", key: "tourAdminCatalogAdminRoles" },
+      { target: "fees-free", key: "tourAdminFeesFreeCats" }
     ]
   },
   {
@@ -206,26 +212,25 @@ export const TOURS: TourDef[] = [
     ]
   },
   {
-    id: "settings-general", key: "tourSettingsGeneral", path: "/settings", scope: "settings-general", audience: "admin", section: "settings", helpPath: "/settings?tab=general",
+    id: "settings-general", key: "tourSettingsGeneral", path: "/admin", scope: "settings-general", audience: "admin", section: "admin", helpPath: "/admin?tab=settings",
     steps: [
-      { target: "settings-tabs", key: "tourSettingsGeneralSettingsTabs" },
       { target: "settings-general", key: "tourSettingsGeneralSettingsGeneral" }
     ]
   },
   {
-    id: "settings-theme", key: "tourSettingsTheme", path: "/settings", scope: "settings-theme", audience: "admin", section: "settings", helpPath: "/settings?tab=theme",
+    id: "settings-theme", key: "tourSettingsTheme", path: "/admin", scope: "settings-theme", audience: "admin", section: "admin", helpPath: "/admin?tab=settings",
     steps: [
       { target: "settings-theme", key: "tourSettingsThemeSettingsTheme" }
     ]
   },
   {
-    id: "settings-export", key: "tourSettingsExport", path: "/settings", scope: "settings-export", audience: "admin", section: "settings", helpPath: "/settings?tab=export",
+    id: "settings-export", key: "tourSettingsExport", path: "/admin", scope: "settings-export", audience: "admin", section: "admin", helpPath: "/admin?tab=settings",
     steps: [
       { target: "settings-export", key: "tourSettingsExportSettingsExport" }
     ]
   },
   {
-    id: "settings-team", key: "tourSettingsTeam", path: "/settings", scope: "settings-team", audience: "admin", section: "settings", helpPath: "/settings?tab=team",
+    id: "settings-team", key: "tourSettingsTeam", path: "/admin", scope: "settings-team", audience: "admin", section: "admin", helpPath: "/admin?tab=settings",
     steps: [
       { target: "settings-team", key: "tourSettingsTeamSettingsTeam" }
     ]

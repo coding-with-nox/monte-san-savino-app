@@ -10,12 +10,14 @@ import AwardsTab from "./admin/AwardsTab";
 import SponsorsTab from "./admin/SponsorsTab";
 import CatalogTab from "./admin/CatalogTab";
 import RulesTab from "./admin/RulesTab";
+import FeesTab from "./admin/FeesTab";
+import SettingsTab from "./admin/SettingsTab";
 import JudgingRulesCard from "./admin/JudgingRulesCard";
 import BracketsCard from "./admin/BracketsCard";
 import { getRole } from "../lib/auth";
 import { ActionButton } from "../components/ActionButton";
 
-type TabKey = "events" | "judges" | "awards" | "sponsors" | "catalog" | "judging" | "rules";
+type TabKey = "events" | "judges" | "awards" | "sponsors" | "catalog" | "fees" | "judging" | "rules" | "settings";
 
 interface AdminProps {
   language: Language;
@@ -31,7 +33,7 @@ export default function Admin({ language }: AdminProps) {
   // "?tab=awards" (help page) opens that tab.
   const [tab, setTab] = useState<TabKey>(() => {
     const wanted = new URLSearchParams(window.location.search).get("tab") as TabKey | null;
-    const allowed: TabKey[] = ["events", "judges", "awards", "sponsors", "catalog", "judging", ...(getRole() === "admin" ? ["rules" as const] : [])];
+    const allowed: TabKey[] = ["events", "judges", "awards", "sponsors", "catalog", "fees", "judging", ...(getRole() === "admin" ? ["rules" as const, "settings" as const] : [])];
     return wanted && allowed.includes(wanted) ? wanted : "events";
   });
   const [visited, setVisited] = useState<Set<TabKey>>(() => new Set<TabKey>([tab]));
@@ -69,8 +71,10 @@ export default function Admin({ language }: AdminProps) {
               <Tab value="awards" label={t(language, "adminTabAwards")} />
               <Tab value="sponsors" label={t(language, "adminTabSponsors")} />
               <Tab value="catalog" label={t(language, "adminTabCatalog")} />
+              <Tab value="fees" label={t(language, "adminTabFees")} />
               <Tab value="judging" label={t(language, "adminTabJudging")} />
               {getRole() === "admin" && <Tab value="rules" label={t(language, "adminTabRules")} />}
+              {getRole() === "admin" && <Tab value="settings" label={t(language, "adminTabSettings")} />}
             </Tabs>
           </Paper>
         )}
@@ -88,7 +92,9 @@ export default function Admin({ language }: AdminProps) {
                 <BracketsCard language={language} data={data} />
               </Stack>
             ))}
+            {panel("fees", () => <FeesTab language={language} data={data} />)}
             {panel("rules", () => <RulesTab language={language} />)}
+            {panel("settings", () => <SettingsTab language={language} />)}
           </>
         )}
       </Stack>

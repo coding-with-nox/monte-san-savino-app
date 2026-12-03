@@ -63,7 +63,33 @@ describe("Models", () => {
     expect(screen.getByText("Historical")).toBeInTheDocument();
   });
 
-  it("shows the read-only enrollment state of each model without any enroll action", async () => {
+  it("participants see no fees: no price preview, no fee summary, no pricing request", async () => {
+    setup();
+    const user = userEvent.setup();
+    renderWithProviders(<Models language="en" />);
+    await screen.findByText("Space Marine");
+    await user.click((await screen.findAllByRole("button", { name: "Enroll model" }))[0]);
+    expect(screen.queryByTestId("price-preview")).not.toBeInTheDocument();
+    expect(apiMock.mock.calls.some((c) => String(c[0]).startsWith("/pricing/me"))).toBe(false);
+    expect(screen.queryByText(/Fee summary/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Print enrollment" })).toBeInTheDocument();
+  });
+
+  it("operators see the fee summary of each event with its print button", async () => {
+    roleValue = "staff";
+    setup();
+    const base = apiMock.getMockImplementation()!;
+    apiMock.mockImplementation(async (path: string, init?: RequestInit) =>
+      path.startsWith("/pricing/me")
+        ? { currency: "EUR", totalCents: 2500, events: [{ eventId: "e1", eventName: "MSS 2026", baseFeeCents: 2500, coauthorsTotalCents: 0, totalCents: 2500, modelCount: 1, paidModelCount: 1, coauthorLines: [], freeModels: [] }] }
+        : base(path, init));
+    renderWithProviders(<Models language="en" />);
+    expect(await screen.findByText("Fee summary: MSS 2026")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Print enrollment" })).toBeInTheDocument();
+  });
+
+  it("shows the enrollment of each model and enrolls an older model without one", async () => {
+
     setup([...modelList, { id: "m2", name: "Old Tank", code: "A2", categoryId: "c1", levelId: "l1", isTeam: false }]);
     const base = apiMock.getMockImplementation()!;
     apiMock.mockImplementation(async (path: string, init?: RequestInit) => {

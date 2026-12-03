@@ -11,7 +11,7 @@ export function formatParticipantNumber(n: number): string {
 }
 
 export type DeskListModel = { code: string; className: string; displayNumber: number | null; name: string };
-export type DeskListParticipant = { participantNumber: number; name: string; country: string; models: DeskListModel[] };
+export type DeskListParticipant = { participantNumber: number; name: string; country: string; models: DeskListModel[]; pricingHtml?: string };
 
 /** "Check your entries": one page per participant. */
 export function renderDeskListsHtml(event: { name: string }, participants: DeskListParticipant[], lang: PrintLang = "it") {
@@ -34,6 +34,7 @@ export function renderDeskListsHtml(event: { name: string }, participants: DeskL
       ? `<table><thead><tr><th>${pt(lang, "col.code")}</th><th>${pt(lang, "label.class")}</th><th>${pt(lang, "col.displayNumber")}</th><th>${pt(lang, "col.modelName")}</th></tr></thead>
     <tbody>${rows}</tbody></table>`
       : `<p>${pt(lang, "common.noModels")}</p>`}
+    ${p.pricingHtml ?? ""}
   </section>`;
   }).join("");
   return page(lang, `${pt(lang, "desk.lists.title")} ${event.name}`, sections || `<p>${pt(lang, "common.noData")}</p>`);

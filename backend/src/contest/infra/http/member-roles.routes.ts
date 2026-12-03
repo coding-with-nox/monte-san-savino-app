@@ -4,6 +4,7 @@ import { requireRole } from "../../../identity/infra/http/role.middleware";
 import { tenantMiddleware } from "../../../tenancy/infra/http/tenant.middleware";
 import { memberRolesTable, modelTeamMembersTable } from "../persistence/schema";
 import { nameSchema, nameTakenError, inUseError } from "./catalogValidation";
+import { DESK_ROLES, type Role } from "../../../identity/domain/Role";
 
 const roleParams = () => t.Object({ id: t.String({ format: "uuid" }) });
 
@@ -71,8 +72,11 @@ export const adminMemberRolesRoutes = new Elysia({ prefix: "/admin/member-roles"
 export const publicMemberRolesRoutes = new Elysia({ prefix: "/public/member-roles" })
   .use(tenantMiddleware)
   .use(requireRole("user"))
-  .get("/", async ({ tenantDb }) => {
-    return tenantDb.select().from(memberRolesTable).orderBy(memberRolesTable.name);
+  .get("/", async ({ tenantDb, user }) => {
+    const rows = await tenantDb.select().from(memberRolesTable).orderBy(memberRolesTable.name);
+    // Participants pick a role without its price; operators see the price too.
+    if (DESK_ROLES.includes(user!.role as Role)) return rows;
+    return rows.map(({ id, name }) => ({ id, name }));
   }, {
     detail: { summary: "Lista ruoli membri (pubblico)", tags: ["Public"], security: [{ bearerAuth: [] }] }
   });

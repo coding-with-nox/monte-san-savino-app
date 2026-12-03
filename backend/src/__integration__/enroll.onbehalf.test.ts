@@ -227,8 +227,10 @@ describe("integration enrollment on behalf of another participant", () => {
     expect(ownerModels.json.map((m: any) => m.id)).toEqual([created.json.id]);
     expect((await request("GET", "/models", manager.token)).json).toEqual([]);
 
-    const ownerPricing = await request("GET", `/pricing/me?eventId=${eventId}`, owner.token);
-    expect(ownerPricing.json.events[0]).toMatchObject({ modelCount: 1, coauthorsTotalCents: 1500 });
+    // Participants get no fees; the owner's breakdown is read by the manager through the admin endpoint.
+    expect((await request("GET", `/pricing/me?eventId=${eventId}`, owner.token)).status).toBe(403);
+    const ownerPricing = await request("GET", `/admin/pricing?userId=${owner.id}&eventId=${eventId}`, manager.token);
+    expect(ownerPricing.json.entries[0]).toMatchObject({ modelCount: 1, coauthorsTotalCents: 1500 });
     expect((await request("GET", `/pricing/me?eventId=${eventId}`, manager.token)).json.events).toEqual([]);
 
     // The next team code of the owner keeps counting, whoever creates the model.

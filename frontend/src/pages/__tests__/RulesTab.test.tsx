@@ -24,17 +24,17 @@ describe("Admin rules tab", () => {
     });
   });
 
-  it("saves base fee, visibility matrix and prize order", async () => {
+  it("saves visibility matrix and prize order (the base fee lives in the Fees tab)", async () => {
     const user = userEvent.setup();
     renderWithProviders(<RulesTab language="en" />);
-    await waitFor(() => expect(screen.getByLabelText("Base fee in euros")).toHaveValue("25"));
-    const [saveFee, saveMatrix, saveOrder] = await screen.findAllByRole("button", { name: "Save" });
-    await user.click(saveFee);
+    expect(screen.queryByLabelText("Base fee in euros")).not.toBeInTheDocument();
+    await screen.findByRole("checkbox", { name: "Jury president: Statistics" });
+    const [saveMatrix, saveOrder] = screen.getAllByRole("button", { name: "Save" });
     await user.click(screen.getByRole("checkbox", { name: "Jury president: Statistics" }));
     await user.click(saveMatrix);
     await user.click(screen.getByRole("button", { name: "Move up: Gold" }));
     await user.click(saveOrder);
-    expect(body("/admin/settings")).toEqual({ baseFeeCents: "2500" });
+    expect(apiMock.mock.calls.filter((c) => c[1]?.method === "PUT").map((c) => c[0])).toEqual(["/admin/settings/section-visibility", "/admin/settings/prize-order"]);
     expect(body("/admin/settings/section-visibility")).toEqual({ visibility: { jury_president: ["stats"] } });
     expect(body("/admin/settings/prize-order")).toEqual({ order: ["Bronze", "Gold", "Silver"] });
   });
@@ -69,7 +69,7 @@ describe("Admin rules tab: permissions matrix", () => {
 
     await user.click(box("staff"));
     await user.click(box("manager"));
-    await user.click(screen.getAllByRole("button", { name: "Save" })[1]);
+    await user.click(screen.getAllByRole("button", { name: "Save" })[0]);
     expect(body("/admin/settings/section-visibility")).toEqual({
       visibility: { staff: [], manager: ["stats"] },
       permissions: { staff: ["enrollOnBehalf"], manager: [] }

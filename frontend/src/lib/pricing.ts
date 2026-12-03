@@ -47,3 +47,8 @@ export function parseEuros(text: string): number | null {
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
   return Math.round(Number(normalized) * 100);
 }
+
+/** Fees are shown to operators (desk and above, see DESK_ROLES in the backend) only; participants never see amounts. */
+export function canSeeFees(role: string | null | undefined): boolean {
+  return role === "staff" || role === "manager" || role === "admin";
+}

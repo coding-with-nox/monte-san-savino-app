@@ -6,7 +6,7 @@ import { loadSectionVisibility, SECTION_VISIBILITY_KEY } from "../../../identity
 import { findInvalidVisibilityEntry, parseSectionVisibility, SECTIONS } from "../../../identity/domain/sectionVisibility";
 import { PERMISSIONS, parseRolePermissions } from "../../../identity/domain/permissions";
 import { loadRolePermissions, ROLE_PERMISSIONS_KEY } from "../../../identity/infra/http/permission.middleware";
-import { ROLES, type Role } from "../../../identity/domain/Role";
+import { DESK_ROLES, ROLES, type Role } from "../../../identity/domain/Role";
 import { parsePrizeOrder, PRIZE_ORDER_KEY } from "../../domain/prizeOrder";
 import { DEFAULT_BASE_FEE_CENTS } from "../../domain/pricing";
 import { judgingSettingsError } from "../../domain/categoryClosure";
@@ -50,12 +50,14 @@ const DEFAULTS: Record<string, string> = {
 export const settingsRoutes = new Elysia({ prefix: "/settings" })
   .use(tenantMiddleware)
   .use(requireRole("user"))
-  .get("/", async ({ tenantDb }) => {
+  .get("/", async ({ tenantDb, user }) => {
     const rows = await tenantDb.select().from(settingsTable);
     const result: Record<string, string> = { ...DEFAULTS };
     for (const row of rows) {
       result[row.key] = row.value;
     }
+    // The base fee is shown to operators only.
+    if (!DESK_ROLES.includes(user!.role as Role)) delete result[BASE_FEE_KEY];
     return result;
   }, {
     detail: {
