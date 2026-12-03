@@ -40,6 +40,19 @@ function zeroModelList(users: StatsInput["users"]) {
   };
 }
 
+/**
+ * Below manager (jury president): exhibitor identity removed, counts kept. Names, participant numbers and
+ * user ids of users and honor holders are dropped; modelsPerUser is emptied because it is keyed by user.
+ */
+export function redactExhibitorsForJury(overview: ReturnType<typeof buildStatsOverview>) {
+  return {
+    ...overview,
+    modelsPerUser: [] as ReturnType<typeof buildStatsOverview>["modelsPerUser"],
+    zeroModelUsers: { count: overview.zeroModelUsers.count, list: [] as { userId: string; participantNumber: number | null; name: string; email: string | null }[] },
+    honors: { ...overview.honors, list: overview.honors.list.map((h) => ({ ...h, exhibitor: "" })) }
+  };
+}
+
 /** Sums pre-aggregated counts by key (merges keys that collapse after normalisation). */
 function sumBy<T>(rows: T[], key: (r: T) => string, count: (r: T) => number) {
   const m = new Map<string, number>();
@@ -138,7 +151,8 @@ export const adminStatsRoutes = new Elysia({ prefix: "/admin/stats" })
     const honorViews = (await Promise.all(honorEventIds.map((id) => loadHonorViews(tenantDb, id)))).flat();
     // GDPR minimisation: the jury president supervises the judging and needs no contact data.
     const visibleUsers = roleAtLeast(user!.role as Role, "manager") ? users : (users as any[]).map((u) => ({ ...u, email: "" }));
-    return buildStatsOverview({ usersByCountryRaw, users: visibleUsers, modelsByUser, modelsByCategory, categories: cats, awardsByMedal, mentionsByTitle, honorViews } as StatsInput);
+    const overview = buildStatsOverview({ usersByCountryRaw, users: visibleUsers, modelsByUser, modelsByCategory, categories: cats, awardsByMedal, mentionsByTitle, honorViews } as StatsInput);
+    return roleAtLeast(user!.role as Role, "manager") ? overview : redactExhibitorsForJury(overview);
   }, {
     query: t.Object({ eventId: t.Optional(t.String()) }),
     beforeHandle: requireVisibleSection("stats"),

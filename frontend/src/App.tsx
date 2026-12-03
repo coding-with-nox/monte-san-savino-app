@@ -35,6 +35,7 @@ import EventIcon from "@mui/icons-material/Event";
 import GavelIcon from "@mui/icons-material/Gavel";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import BarChartIcon from "@mui/icons-material/BarChart";
+import GroupsIcon from "@mui/icons-material/Groups";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import PeopleIcon from "@mui/icons-material/People";
 import HowToRegIcon from "@mui/icons-material/HowToReg";
@@ -44,7 +45,6 @@ import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import PrivacyTipIcon from "@mui/icons-material/PrivacyTip";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
-import ReplayIcon from "@mui/icons-material/Replay";
 import ShareIcon from "@mui/icons-material/Share";
 import Login from "./pages/Login";
 const Judge = lazy(() => import("./pages/Judge"));
@@ -59,6 +59,7 @@ const Admin = lazy(() => import("./pages/Admin"));
 const Users = lazy(() => import("./pages/Users"));
 const Labels = lazy(() => import("./pages/Labels"));
 const Stats = lazy(() => import("./pages/Stats"));
+const Jury = lazy(() => import("./pages/Jury"));
 const Podium = lazy(() => import("./pages/Podium"));
 const Help = lazy(() => import("./pages/Help"));
 const Privacy = lazy(() => import("./pages/Privacy"));
@@ -243,6 +244,7 @@ export default function App() {
     { label: t(language, "navAdmin"), path: "/admin", minRole: "manager" as Role, section: "admin", icon: <AdminPanelSettingsIcon /> },
     { label: t(language, "navLabels"), path: "/labels", minRole: "manager" as Role, section: "labels", icon: <LocalOfferIcon /> },
     { label: t(language, "navStats"), path: "/stats", minRole: "jury_president" as Role, section: "stats", icon: <BarChartIcon /> },
+    { label: t(language, "navJury"), path: "/jury", minRole: "jury_president" as Role, section: "jury", icon: <GroupsIcon /> },
     { label: t(language, "navAwards"), path: "/podium", minRole: "manager" as Role, section: "podium", icon: <EmojiEventsIcon /> },
     { label: t(language, "navHelp"), path: "/help", minRole: null, section: null, icon: <MenuBookIcon /> },
     { label: t(language, "navPrivacy"), path: "/privacy", minRole: null, section: null, icon: <PrivacyTipIcon /> }
@@ -395,10 +397,6 @@ export default function App() {
                       <ListItemIcon><PersonIcon fontSize="small" /></ListItemIcon>
                       {t(language, "navProfile")}
                     </TipMenuItem>
-                    <TipMenuItem tip={t(language, "tipMenuReplayTours")} onClick={() => { setAvatarMenuAnchor(null); tour.replayAll(); }}>
-                      <ListItemIcon><ReplayIcon fontSize="small" /></ListItemIcon>
-                      {t(language, "tourReplay")}
-                    </TipMenuItem>
                     <Divider />
                     <TipMenuItem tip={t(language, "tipLogout")} onClick={handleLogout}>
                       <ListItemIcon><LogoutIcon fontSize="small" /></ListItemIcon>
@@ -441,6 +439,7 @@ export default function App() {
             <Route path="/admin" element={<Protected><RequireRole min="manager">{guard("admin", <Admin language={language} />)}</RequireRole></Protected>} />
             <Route path="/labels" element={<Protected><RequireRole min="manager">{guard("labels", <Labels language={language} />)}</RequireRole></Protected>} />
             <Route path="/stats" element={<Protected><RequireRole min="jury_president">{guard("stats", <Stats language={language} />)}</RequireRole></Protected>} />
+            <Route path="/jury" element={<Protected><RequireRole min="jury_president">{guard("jury", <Jury language={language} />)}</RequireRole></Protected>} />
             <Route path="/podium" element={<Protected><RequireRole min="manager">{guard("podium", <Podium language={language} />)}</RequireRole></Protected>} />
             <Route path="/settings" element={<Navigate to="/admin?tab=settings" replace />} />
             <Route path="/help" element={<Help language={language} />} />

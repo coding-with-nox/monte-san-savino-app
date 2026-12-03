@@ -1,13 +1,13 @@
 import React from "react";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import GuidedTour from "../GuidedTour";
 import usePageTour, { TOUR_SETTLE_MS } from "../usePageTour";
 import { t, translations, TranslationKey } from "../../lib/i18n";
-import { canSeeTour, isTourSeen, resetTours, TOURS, TourContext, TOURS_SEEN_KEY, tourSteps } from "../../lib/tours";
+import { canSeeTour, TOURS, TourContext, tourSteps } from "../../lib/tours";
 
 const steps = [
   { target: "one", title: "First", text: "First text" },
@@ -83,7 +83,6 @@ function Page({ context }: { context: TourContext }) {
       <button data-tour="models-new">new</button>
       <div data-tour="models-list">list</div>
       <button onClick={tour.start}>?</button>
-      <button onClick={tour.replayAll}>replay</button>
       {tour.node}
     </>
   );
@@ -95,51 +94,30 @@ const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve
 const title = t("en", "tourModelsModelsNewTitle");
 
 describe("page tours", () => {
-  beforeEach(() => {
-    localStorage.clear();
-    resetTours();
-  });
-
-  it("starts by itself only on the first visit of the page", async () => {
-    const user = userEvent.setup();
-    const first = renderPage();
-    expect(await screen.findByRole("dialog", { name: title }, wait)).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem(TOURS_SEEN_KEY)!)).toEqual(["models"]);
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    first.unmount();
-
+  it("does not start by itself on the first visit of a page", async () => {
     renderPage();
     await settle();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("can be started again with the help button and re-enabled for all pages", async () => {
-    localStorage.setItem(TOURS_SEEN_KEY, JSON.stringify(["models"]));
+  it("starts with the help button", async () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(screen.getByRole("button", { name: "?" }));
     expect(await screen.findByRole("dialog", { name: title })).toBeInTheDocument();
-    await user.keyboard("{Escape}");
-
-    await user.click(screen.getByRole("button", { name: "replay" }));
-    expect(isTourSeen("models")).toBe(false);
-    expect(await screen.findByRole("dialog", { name: title }, wait)).toBeInTheDocument();
   });
 
-  it("still starts at most once when storage is unavailable", async () => {
-    const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("denied"); });
-    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("denied"); });
+  it("starts once when the help page asks for it", async () => {
     const user = userEvent.setup();
-    const first = renderPage();
-    expect(await screen.findByRole("dialog", {}, wait)).toBeInTheDocument();
+    renderWithProviders(
+      <MemoryRouter initialEntries={[{ pathname: "/models", state: { startTour: "models" } }]}>
+        <Page context={ctx} />
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole("dialog", { name: title }, wait)).toBeInTheDocument();
     await user.keyboard("{Escape}");
-    first.unmount();
-    renderPage();
     await settle();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    get.mockRestore();
-    set.mockRestore();
   });
 });
 

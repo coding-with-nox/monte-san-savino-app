@@ -11,7 +11,7 @@ import { userRoutes } from "../identity/infra/http/user.routes";
 import { adminUserRoutes, enrollableUserRoutes } from "../identity/infra/http/admin.routes";
 import { modelRoutes } from "../contest/infra/http/model.routes";
 import { eventRoutes, enrollmentRoutes } from "../contest/infra/http/event.routes";
-import { categoryRoutes } from "../contest/infra/http/category.routes";
+import { categoryRoutes, categoryStatusRoutes } from "../contest/infra/http/category.routes";
 import { userEnrollmentRoutes, adminEnrollmentRoutes, staffCheckinRoutes } from "../contest/infra/http/enrollment.routes";
 import { staffDeskRoutes } from "../contest/infra/http/desk.routes";
 import { publicRoutes } from "../contest/infra/http/public.routes";
@@ -30,7 +30,7 @@ import { judgeModificationRoutes, adminModificationRoutes } from "../contest/inf
 import { publicCategoryRoutes } from "../contest/infra/http/public-categories.routes";
 import { settingsRoutes, adminSettingsRoutes } from "../contest/infra/http/settings.routes";
 import { eventCampaignsRoutes } from "../contest/infra/http/event-campaigns.routes";
-import { reminderRoutes } from "../contest/infra/http/reminder.routes";
+import { reminderRoutes, judgeReminderRoutes } from "../contest/infra/http/reminder.routes";
 import { adminMemberRolesRoutes, publicMemberRolesRoutes } from "../contest/infra/http/member-roles.routes";
 import { teamRoutes } from "../contest/infra/http/team.routes";
 import { awardBracketsRoutes } from "../contest/infra/http/award-brackets.routes";
@@ -141,6 +141,7 @@ export function buildApp() {
     .use(eventRoutes)
     .use(enrollmentRoutes)
     .use(categoryRoutes)
+    .use(categoryStatusRoutes)
     .use(userEnrollmentRoutes)
     .use(adminEnrollmentRoutes)
     .use(staffCheckinRoutes)
@@ -172,6 +173,7 @@ export function buildApp() {
     .use(adminSettingsRoutes)
     .use(eventCampaignsRoutes)
     .use(reminderRoutes)
+    .use(judgeReminderRoutes)
     .use(teamRoutes)
     .use(awardBracketsRoutes)
     .use(adminImportRoutes)

@@ -6,6 +6,8 @@ import { tenantMiddleware } from "../../../tenancy/infra/http/tenant.middleware"
 import { categoriesTable } from "../persistence/schema";
 import { closeCategory, reopenCategory } from "../persistence/categoryClosure";
 import { domainErrorHandler } from "../../../shared/infra/http/domainErrorHandler";
+import { requireVisibleSection } from "../../../identity/infra/http/section.middleware";
+import { roleAtLeast, type Role } from "../../../identity/domain/Role";
 
 export const categoryRoutes = new Elysia({ prefix: "/categories" })
   .use(tenantMiddleware)
@@ -66,9 +68,22 @@ export const categoryRoutes = new Elysia({ prefix: "/categories" })
       tags: ["Categories"],
       security: [{ bearerAuth: [] }]
     }
-  })
-  .patch("/:categoryId/status", async ({ tenantDb, params, body }) => {
+  });
+
+/**
+ * Open/close of a category. The jury president may only reopen (so judges can revise votes): closing
+ * computes the awards and stays manager-only. Kept apart from categoryRoutes, whose guard is manager.
+ */
+export const categoryStatusRoutes = new Elysia({ prefix: "/categories" })
+  .use(tenantMiddleware)
+  .use(requireRole("jury_president"))
+  .use(domainErrorHandler)
+  .patch("/:categoryId/status", async ({ tenantDb, params, body, set, user }) => {
     if (body.status === "closed") {
+      if (!roleAtLeast(user!.role as Role, "manager")) {
+        set.status = 403;
+        return { error: "Forbidden" };
+      }
       // Same function as the judge completion path: validates, computes awards and closes atomically.
       await closeCategory(tenantDb as any, params.categoryId);
     } else {
@@ -79,9 +94,10 @@ export const categoryRoutes = new Elysia({ prefix: "/categories" })
   }, {
     params: t.Object({ categoryId: t.String({ format: "uuid" }) }),
     body: t.Object({ status: t.Union([t.Literal("open"), t.Literal("closed")]) }),
+    beforeHandle: requireVisibleSection("jury"),
     detail: {
-      summary: "Apri/chiudi categoria",
-      description: "Chiusura: richiede almeno un giudice assegnato (409 NO_JUDGES); punteggio = media dei voti × voti per esposizione, modelli non votati = Nothing, voti mancanti o discordanti segnalati in `issues`; premi calcolati nella stessa transazione. Riapertura: elimina premi e completamenti della categoria.",
+      summary: "Apri/chiudi categoria (riapertura anche per il presidente di giuria)",
+      description: "Chiusura: richiede almeno un giudice assegnato (409 NO_JUDGES); punteggio = media dei voti × voti per esposizione, modelli non votati = Nothing, voti mancanti o discordanti segnalati in `issues`; premi calcolati nella stessa transazione. Riapertura: elimina premi e completamenti della categoria. Chiusura: solo manager (403 per il presidente di giuria).",
       tags: ["Categories"],
       security: [{ bearerAuth: [] }]
     }
