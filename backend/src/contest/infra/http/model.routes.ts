@@ -5,17 +5,20 @@ import { tenantMiddleware } from "../../../tenancy/infra/http/tenant.middleware"
 import { hasPermission, permissionDenied } from "../../../identity/infra/http/permission.middleware";
 import { usersTable } from "../../../identity/infra/persistence/schema";
 import { logger } from "../../../shared/infra/logger/logger";
-import { checkEnrollmentOpen } from "./enrollment-guard";
+import { checkEnrollmentOpen, isEventEnrollmentClosed } from "./enrollment-guard";
 import { findOwnerLevelLock } from "../persistence/levelLock";
 import type { LevelLock } from "../../domain/levelUp";
 import { formatModelCode, loadModelCodeFormatSettings } from "./model-code";
 import { isAllowedImageUrl, allowedImageBase } from "../../../shared/domain/imageUrl";
 import { countParticipantModels, nextTeamCodeForUser, resolveTeamMembers } from "../persistence/modelTeam";
 import { MAX_MODELS_PER_PARTICIPANT } from "../../domain/pricing";
-import { modelsTable, modelImagesTable, modelTeamMembersTable, categoriesTable, eventCampaignsTable, teamsTable, votesTable, judgeCompletionsTable } from "../persistence/schema";
+import { modelsTable, modelImagesTable, modelTeamMembersTable, categoriesTable, eventsTable, eventCampaignsTable, teamsTable, votesTable, judgeCompletionsTable } from "../persistence/schema";
 import { applyCategoryChange } from "./model-category-change";
 import { cleanupUnreferencedImages } from "./model-image-cleanup";
 import { deleteModelRegistrations, ensureModelRegistration, moveModelRegistration } from "../persistence/modelRegistration";
+import { isRegistrationClosed } from "../persistence/registrationSettings";
+import { planEnrollment } from "../../domain/enrollment";
+import { isDomainError } from "../../domain/errors";
 
 /** True when a client-supplied image URL is absent or allowed (evaluated per request so env changes apply). */
 export function isImageUrlAcceptable(url: unknown): boolean {
@@ -85,6 +88,46 @@ async function generateModelCode(tenantDb: any): Promise<number> {
     .orderBy(desc(modelsTable.code))
     .limit(1);
   return Number(maxRow?.code ?? 0) + 1;
+}
+
+/**
+ * Same rules and error codes as POST /events/:eventId/enroll (planEnrollment): a closed event or
+ * closed category refuses the model; the registration window applies to non-privileged callers.
+ * Returns the error body to send, or null when creation is allowed.
+ */
+async function refuseModelCreation(tenantDb: any, categoryId: string, role: string | undefined, set: any): Promise<unknown | null> {
+  const [category] = await tenantDb
+    .select({ id: categoriesTable.id, eventId: categoriesTable.eventId, status: categoriesTable.status })
+    .from(categoriesTable)
+    .where(eq(categoriesTable.id, categoryId as any))
+    .limit(1);
+  if (!category) {
+    set.status = 422;
+    return { error: "Category not found", code: "INVALID_CATEGORY" };
+  }
+  const [event] = await tenantDb
+    .select({ id: eventsTable.id, status: eventsTable.status })
+    .from(eventsTable)
+    .where(eq(eventsTable.id, category.eventId as any))
+    .limit(1);
+  try {
+    planEnrollment({
+      userId: "",
+      role,
+      eventId: category.eventId,
+      event: event ?? null,
+      category,
+      model: null,
+      requested: { modelId: null, categoryId },
+      windowClosed: await isEventEnrollmentClosed(tenantDb, category.eventId),
+      registrationClosed: await isRegistrationClosed(tenantDb)
+    });
+    return null;
+  } catch (err) {
+    if (!isDomainError(err)) throw err;
+    set.status = err.status;
+    return { error: err.message, code: err.code, ...err.details };
+  }
 }
 
 function isCodeConflict(err: unknown): boolean {
@@ -180,12 +223,10 @@ export const modelRoutes = new Elysia({ prefix: "/models" })
       ownerId = target.id;
     }
 
-    // Temporal guard: block creation when enrollment period is closed
-    // Managers and admins can always create models (spec §5b)
-    if (user?.role !== "manager" && user?.role !== "admin") {
-      const guard = await checkEnrollmentOpen(tenantDb, body.categoryId, set);
-      if (guard.blocked) return (set as any).body;
-    }
+    // Closed event/category, and the enrollment window for non-privileged callers (managers and
+    // admins bypass the window, spec §5b). The model is enrolled in the same transaction as its insert.
+    const refusal = await refuseModelCreation(tenantDb, body.categoryId, user?.role, set);
+    if (refusal) return refusal;
 
     if (!isImageUrlAcceptable(body.imageUrl)) {
       set.status = 422;
@@ -234,37 +275,36 @@ export const modelRoutes = new Elysia({ prefix: "/models" })
       const code = await generateModelCode(tenantDb);
       const teamCode = body.isTeam ? await nextTeamCodeForUser(tenantDb, ownerId) : null;
       try {
-        await tenantDb.insert(modelsTable).values({
-          id: modelId,
-          userId: ownerId as any,
-          categoryId: body.categoryId,
-          levelId: body.levelId,
-          name: body.name,
-          description: body.description ?? null,
-          notes: body.notes?.trim() || null,
-          code,
-          imageUrl: body.imageUrl ?? null,
-          isTeam: body.isTeam ?? false,
-          teamId: body.teamId ?? null,
-          teamCode,
-          displayNumber
-        });
+        // Model, team members and registration are one transaction: a model never lacks its registration.
+        await tenantDb.transaction(async (tx: any) => {
+          await tx.insert(modelsTable).values({
+            id: modelId,
+            userId: ownerId as any,
+            categoryId: body.categoryId,
+            levelId: body.levelId,
+            name: body.name,
+            description: body.description ?? null,
+            notes: body.notes?.trim() || null,
+            code,
+            imageUrl: body.imageUrl ?? null,
+            isTeam: body.isTeam ?? false,
+            teamId: body.teamId ?? null,
+            teamCode,
+            displayNumber
+          });
 
-        if (members.length) {
-          await tenantDb.insert(modelTeamMembersTable).values(
-            members.map((m) => ({ id: crypto.randomUUID(), modelId, ...m }))
-          );
-        }
+          if (members.length) {
+            await tx.insert(modelTeamMembersTable).values(
+              members.map((m) => ({ id: crypto.randomUUID(), modelId, ...m }))
+            );
+          }
+
+          // The model is its enrollment (on behalf: the target user is enrolled, not the caller).
+          await ensureModelRegistration(tx, { ownerId, modelId, categoryId: body.categoryId });
+        });
 
         if (ownerId !== user!.id) {
           logger.info({ actorId: user!.id, actorRole: user!.role, ownerId, modelId }, "Model created on behalf of another user");
-        }
-
-        // The model is its enrollment: no separate step on the Enrollments page.
-        try {
-          await ensureModelRegistration(tenantDb, { ownerId, modelId, categoryId: body.categoryId });
-        } catch (err) {
-          logger.warn({ err, modelId }, "Model created but its registration could not be written");
         }
 
         return {
@@ -432,6 +472,8 @@ export const modelRoutes = new Elysia({ prefix: "/models" })
       if (categoryChanged) await applyCategoryChange(tx, params.modelId, model.categoryId, body.categoryId!);
       await tx.update(modelsTable).set(updateData).where(eq(modelsTable.id, params.modelId as any));
       if (categoryChanged) await moveModelRegistration(tx, params.modelId, body.categoryId!);
+      // Legacy model without a registration (created before enrollment became automatic): create it now.
+      await ensureModelRegistration(tx, { ownerId: model.userId, modelId: params.modelId, categoryId: body.categoryId ?? model.categoryId });
     });
     if (body.imageUrl !== undefined && body.imageUrl !== model.imageUrl) {
       await cleanupUnreferencedImages(tenantDb, [model.imageUrl]);

@@ -2,8 +2,9 @@
 import { createCategory, createEvent, createLevel, createUser, request, resetDb } from "./fixtures";
 import { getTestDb } from "./testDb";
 import { describe, it, expect, beforeEach } from "bun:test";
-import { eq } from "drizzle-orm";
-import { registrationsTable } from "../contest/infra/persistence/schema";
+import { eq, sql } from "drizzle-orm";
+import { eventsTable, modelsTable, registrationsTable } from "../contest/infra/persistence/schema";
+import { backfillModelRegistrations } from "../tenancy/infra/persistence/ensureTenantSchema";
 
 type TestUser = Awaited<ReturnType<typeof createUser>>;
 
@@ -12,6 +13,7 @@ const registrationsOf = (modelId: string) =>
 
 describe("integration a model is its enrollment", () => {
   let admin: TestUser;
+  let manager: TestUser;
   let user: TestUser;
   let eventId: string;
   let categoryId: string;
@@ -25,6 +27,7 @@ describe("integration a model is its enrollment", () => {
   beforeEach(() => (setup ??= (async () => {
     await resetDb();
     admin = await createUser("admin");
+    manager = await createUser("manager");
     user = await createUser("user");
     eventId = await createEvent("Main");
     categoryId = await createCategory(eventId, "Fantasy");
@@ -48,8 +51,10 @@ describe("integration a model is its enrollment", () => {
 
     const mine = await request("GET", "/enrollments", user.token);
     expect(mine.json.filter((r: any) => r.modelId === modelId)).toHaveLength(1);
-    // A second manual enrollment of the same model is refused, no duplicate.
-    expect((await request("POST", `/events/${eventId}/enroll`, user.token, { modelId })).status).toBe(400);
+    // Participants have no manual enrollment step: the endpoint is refused for them.
+    expect((await request("POST", `/events/${eventId}/enroll`, user.token, { modelId })).json.code).toBe("PERMISSION_DENIED");
+    // Staff enrolling the same model again is refused, no duplicate.
+    expect((await request("POST", `/events/${eventId}/enroll`, manager.token, { modelId })).status).toBe(400);
     expect(await registrationsOf(modelId)).toHaveLength(1);
   });
 
@@ -82,5 +87,57 @@ describe("integration a model is its enrollment", () => {
     const other = await createModel("Plane");
     expect((await request("DELETE", `/admin/models/${other}`, admin.token)).status).toBe(200);
     expect(await registrationsOf(other)).toHaveLength(0);
+  });
+
+  it("refuses a model in a closed category or a closed event, with the enrollment codes, and creates nothing", async () => {
+    const closedCategoryId = await createCategory(eventId, "Sealed", "closed");
+    const res = await request("POST", "/models", user.token, { name: "Late", categoryId: closedCategoryId, levelId });
+    expect(res.status).toBe(409);
+    expect(res.json.code).toBe("CATEGORY_CLOSED");
+    // Closed categories are refused for managers too: only the registration window is bypassed.
+    expect((await request("POST", "/models", manager.token, { name: "Late", categoryId: closedCategoryId, levelId })).json.code).toBe("CATEGORY_CLOSED");
+
+    await getTestDb().update(eventsTable).set({ status: "closed" }).where(eq(eventsTable.id, otherEventId));
+    const closedEvent = await request("POST", "/models", manager.token, { name: "Late", categoryId: otherEventCategoryId, levelId });
+    expect(closedEvent.status).toBe(409);
+    expect(closedEvent.json.code).toBe("EVENT_CLOSED");
+
+    expect(await getTestDb().select().from(modelsTable).where(eq(modelsTable.name, "Late"))).toHaveLength(0);
+  });
+
+  it("a manager creating a model on behalf of a participant enrolls that participant", async () => {
+    const res = await request("POST", "/models", manager.token, { name: "Gift", categoryId, levelId, userId: user.id });
+    expect(res.status).toBe(200);
+    expect(await registrationsOf(res.json.id)).toMatchObject([{ userId: user.id, eventId, categoryId, status: "accepted" }]);
+  });
+
+  it("a legacy model without registration gets one when edited", async () => {
+    const legacyId = crypto.randomUUID();
+    await getTestDb().insert(modelsTable).values({ id: legacyId, userId: user.id, categoryId, levelId, name: "Old" });
+    expect(await registrationsOf(legacyId)).toHaveLength(0);
+
+    expect((await request("PUT", `/models/${legacyId}`, user.token, { name: "Old, renamed" })).status).toBe(200);
+    expect(await registrationsOf(legacyId)).toMatchObject([{ userId: user.id, eventId, categoryId }]);
+  });
+
+  it("backfill creates the missing registrations once, and only for models without one", async () => {
+    const withReg = await createModel("Has one");
+    const legacyId = crypto.randomUUID();
+    await getTestDb().insert(modelsTable).values({ id: legacyId, userId: user.id, categoryId: otherCategoryId, levelId, name: "Legacy" });
+
+    const pool = {
+      query: async (text: string) => {
+        const result: any = await getTestDb().execute(sql.raw(text));
+        return { rows: result.rows, rowCount: result.rowCount };
+      }
+    };
+    expect(await backfillModelRegistrations(pool)).toBe(1);
+    // The owner is already checked in at the desk for this event (see the test above): the backfilled row inherits it.
+    expect(await registrationsOf(legacyId)).toMatchObject([{ userId: user.id, eventId, categoryId: otherCategoryId, status: "accepted", checkedIn: true }]);
+    expect(await registrationsOf(withReg)).toHaveLength(1);
+
+    // Idempotent: a second run finds nothing to do.
+    expect(await backfillModelRegistrations(pool)).toBe(0);
+    expect(await registrationsOf(legacyId)).toHaveLength(1);
   });
 });
