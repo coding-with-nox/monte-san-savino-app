@@ -41,7 +41,6 @@ import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import ImageIcon from "@mui/icons-material/Image";
 import DownloadIcon from "@mui/icons-material/Download";
-import HowToRegIcon from "@mui/icons-material/HowToReg";
 import { api, errorCode } from "../lib/api";
 import { getRole, roleAtLeast } from "../lib/auth";
 import { Language, t } from "../lib/i18n";
@@ -142,7 +141,6 @@ export default function Models({ language }: ModelsProps) {
   const [eventPricing, setEventPricing] = useState<EventPricing[]>([]);
   const [printingEventId, setPrintingEventId] = useState<string | null>(null);
   const [exportingMine, setExportingMine] = useState(false);
-  const [enrollingId, setEnrollingId] = useState<string | null>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   // Enrollment state and fees are extra information: the model list works without them.
@@ -153,21 +151,6 @@ export default function Models({ language }: ModelsProps) {
     ]);
     setEnrollments(Array.isArray(rows) ? rows : []);
     setEventPricing(fees?.events ?? []);
-  }
-
-  async function enrollModel(model: Model) {
-    const eventId = categories.find((c) => c.id === model.categoryId)?.eventId;
-    if (!eventId) return;
-    setEnrollingId(model.id);
-    try {
-      await api(`/events/${eventId}/enroll`, { method: "POST", body: JSON.stringify({ modelId: model.id }) });
-      await loadEnrollmentState();
-      toast.success(t(language, "enrollmentsSubmitted"));
-    } catch (err: any) {
-      toast.error(err?.code === "REGISTRATION_CLOSED" ? t(language, "registrationClosed") : (err?.message ?? String(err)));
-    } finally {
-      setEnrollingId(null);
-    }
   }
 
   async function printEnrollment(eventId: string) {
@@ -860,26 +843,13 @@ export default function Models({ language }: ModelsProps) {
     </Box>
   );
 
+  // Read-only: a model is enrolled automatically when it is created (POST /models).
   const renderEnrollment = (model: Model) => {
     const reg = enrollments.find((e) => e.modelId === model.id);
-    if (reg) {
-      return reg.checkedIn
-        ? <Chip size="small" color="success" variant="outlined" label={t(language, "enrollmentsCheckedIn")} />
-        : <Chip size="small" variant="outlined" label={t(language, "enrollmentsNotCheckedIn")} />;
-    }
-    // Models created before enrollment became automatic.
-    return (
-      <ActionButton
-        tip={t(language, "tipModelEnroll")}
-        size="small"
-        variant="outlined"
-        startIcon={<HowToRegIcon />}
-        disabled={enrollingId !== null}
-        onClick={(e) => { e.stopPropagation(); enrollModel(model); }}
-      >
-        {enrollingId === model.id ? "..." : t(language, "modelsNotEnrolled")}
-      </ActionButton>
-    );
+    if (!reg) return null;
+    return reg.checkedIn
+      ? <Chip size="small" color="success" variant="outlined" label={t(language, "enrollmentsCheckedIn")} />
+      : <Chip size="small" variant="outlined" label={t(language, "enrollmentsNotCheckedIn")} />;
   };
 
   return (

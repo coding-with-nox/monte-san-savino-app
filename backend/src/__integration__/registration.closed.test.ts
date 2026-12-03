@@ -69,10 +69,10 @@ describe("integration registration status (registrationStatus)", () => {
       expect(res.json.code).toBe("REGISTRATION_CLOSED");
     });
 
-    it("a non-privileged user cannot enroll in the event (403 REGISTRATION_CLOSED), a manager can", async () => {
+    it("a participant has no manual enrollment (403 PERMISSION_DENIED), a manager is not blocked by the closed registration", async () => {
       const refused = await request("POST", `/events/${eventId}/enroll`, user.token, {});
       expect(refused.status).toBe(403);
-      expect(refused.json.code).toBe("REGISTRATION_CLOSED");
+      expect(refused.json.code).toBe("PERMISSION_DENIED");
 
       const allowed = await request("POST", `/events/${eventId}/enroll`, manager.token, {});
       expect(allowed.status).toBe(200);

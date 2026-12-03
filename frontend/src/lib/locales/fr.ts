@@ -721,8 +721,6 @@ export const fr: Record<TranslationKey, string> = {
   tipMenuProfile: "Ouvre vos données personnelles, que vous pouvez modifier.",
   tipLogout: "Met fin à votre session sur cet appareil et revient à la connexion.",
   tipGoToLogin: "Ouvre la page de connexion et d'inscription.",
-  modelsNotEnrolled: "Non inscrit",
-  tipModelEnroll: "Inscrit le modèle à l'événement de sa catégorie.",
   tipMaintenanceRetry: "Recharge la page pour vérifier si le service est de nouveau disponible.",
   tipLogin: "Vous connecte avec l'e-mail et le mot de passe saisis.",
   tipSignup: "Crée le compte avec les données saisies et vous connecte.",

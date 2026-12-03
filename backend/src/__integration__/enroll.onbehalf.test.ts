@@ -261,7 +261,8 @@ describe("integration enrollment on behalf of another participant", () => {
     await dropRegistration(created.json.id);
 
     const denied = await enroll(other, created.json.id);
-    expect(denied.status).toBe(404);
+    expect(denied.status).toBe(403);
+    expect(denied.json.code).toBe("PERMISSION_DENIED");
 
     const res = await enroll(manager, created.json.id);
     expect(res.status).toBe(200);

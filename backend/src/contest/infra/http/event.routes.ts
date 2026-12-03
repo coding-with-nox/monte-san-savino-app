@@ -8,7 +8,7 @@ import { isEventEnrollmentClosed } from "./enrollment-guard";
 import { isRegistrationClosed } from "../persistence/registrationSettings";
 import { applyPage, withPagination } from "../../../shared/infra/http/pagination";
 import { domainErrorHandler } from "../../../shared/infra/http/domainErrorHandler";
-import { hasPermission } from "../../../identity/infra/http/permission.middleware";
+import { hasPermission, permissionDenied } from "../../../identity/infra/http/permission.middleware";
 import { logger } from "../../../shared/infra/logger/logger";
 
 export const eventRoutes = new Elysia({ prefix: "/events" })
@@ -96,6 +96,11 @@ export const enrollmentRoutes = new Elysia({ prefix: "/events" })
   .use(domainErrorHandler)
   .post("/:eventId/enroll", async ({ tenantDb, user, params, body, set }) => {
     const db = tenantDb as any;
+    // Staff repair tool only: participants are enrolled automatically when they create a model.
+    if (!(await hasPermission(db, user!.role, "enrollOnBehalf"))) {
+      set.status = 403;
+      return permissionDenied;
+    }
     const [event] = await db.select({ id: eventsTable.id, status: eventsTable.status }).from(eventsTable)
       .where(eq(eventsTable.id, params.eventId as any));
     let model = null;
@@ -169,7 +174,7 @@ export const enrollmentRoutes = new Elysia({ prefix: "/events" })
     }),
     detail: {
       summary: "Iscrivi utente a evento",
-      description: "Il modello deve appartenere all'utente (manager/admin o permesso enrollOnBehalf: qualsiasi), la categoria deve essere coerente con modello ed evento ed essere aperta; periodo iscrizioni rispettato (manager esenti).",
+      description: "Solo staff (permesso enrollOnBehalf): i partecipanti sono iscritti automaticamente alla creazione del modello. Il modello (se indicato) deve esistere, la categoria deve essere coerente con modello ed evento ed essere aperta; periodo iscrizioni rispettato (manager esenti).",
       tags: ["Enrollments"],
       security: [{ bearerAuth: [] }]
     }

@@ -43,6 +43,31 @@ export async function ensureRegistrationsUniqueIndex(
 }
 
 /**
+ * Creates the registration of every model that has none (models entered before enrollment became
+ * automatic). Same fields as ensureModelRegistration. Idempotent: only models without a registration
+ * are touched, so it is safe on every startup. Returns the number of registrations created.
+ */
+export async function backfillModelRegistrations(
+  pool: { query: (sql: string) => Promise<{ rows: any[]; rowCount?: number | null }> }
+): Promise<number> {
+  const t = await pool.query(`SELECT to_regclass('public.models') AS m, to_regclass('public.categories') AS c, to_regclass('public.registrations') AS r`);
+  if (!t.rows[0]?.m || !t.rows[0]?.c || !t.rows[0]?.r) return 0;
+  const res = await pool.query(`
+    INSERT INTO registrations (id, user_id, event_id, model_id, category_id, status, checked_in, absent)
+    SELECT gen_random_uuid(), m.user_id, c.event_id, m.id, m.category_id, 'accepted',
+      EXISTS (SELECT 1 FROM registrations o WHERE o.user_id = m.user_id AND o.event_id = c.event_id AND o.checked_in),
+      false
+    FROM models m
+    JOIN categories c ON c.id = m.category_id
+    WHERE NOT EXISTS (SELECT 1 FROM registrations r WHERE r.model_id = m.id)
+    ON CONFLICT DO NOTHING
+  `);
+  const created = Number(res.rowCount ?? 0);
+  if (created > 0) logger.info({ created }, "registrations backfilled for models without one");
+  return created;
+}
+
+/**
  * Constant key for the schema-maintenance advisory lock. Arbitrary but fixed (ASCII "MSSA" + "SCHM"),
  * shared by every replica so only one at a time runs the startup maintenance (repair UPDATEs, DDL).
  */
@@ -590,6 +615,7 @@ export async function ensureTenantSchema() {
       )
     `);
 
+    await backfillModelRegistrations(pool);
     await ensureRegistrationsUniqueIndex(pool);
 
     for (const stmt of buildPerformanceIndexStatements()) await pool.query(stmt);
