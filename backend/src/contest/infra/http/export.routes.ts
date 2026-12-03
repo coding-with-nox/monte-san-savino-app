@@ -11,7 +11,7 @@ import { userProfilesTable, usersTable } from "../../../identity/infra/persisten
 import { classPrintRoutes, displayName } from "./class-print.routes";
 import { presentationPrintRoutes } from "./presentation-print.routes";
 import { formatModelCode, loadModelCodeFormatSettings } from "./model-code";
-import { loadPricingEntries } from "../persistence/pricingRepository";
+import { loadPricingEntries, type PricingEntry } from "../persistence/pricingRepository";
 import { loadCeremony } from "../persistence/ceremony";
 import { formatEuro, type PricingSummary } from "../../domain/pricing";
 import { exportLimitError, exportMaxRows, mapInChunks, QR_CHUNK_SIZE, qrExportMaxRows } from "./exportLimits";
@@ -1143,6 +1143,11 @@ const managerExportRoutes = new Elysia()
     const modelRows = await loadDeskModels(tenantDb, params.eventId, parsed.range);
     const tooLarge = exportLimitError(modelRows.length);
     if (tooLarge) { set.status = 413; return tooLarge; }
+    // Operators' copy prints each participant's fees (participant copies never carry prices).
+    const feesByUser = new Map<string, PricingEntry[]>();
+    for (const entry of await loadPricingEntries(tenantDb, { eventId: params.eventId })) {
+      feesByUser.set(entry.userId, [...(feesByUser.get(entry.userId) ?? []), entry]);
+    }
     const modelsByUser = new Map<string, DeskListModel[]>();
     for (const m of modelRows) {
       const list = modelsByUser.get(m.userId) ?? [];
@@ -1158,7 +1163,8 @@ const managerExportRoutes = new Elysia()
       participantNumber: p.participantNumber,
       name: displayName(p.firstName, p.lastName, p.email),
       country: p.country ?? "",
-      models: modelsByUser.get(p.userId) ?? []
+      models: modelsByUser.get(p.userId) ?? [],
+      pricingHtml: renderPricingHtml(feesByUser.get(p.userId) ?? [], lang)
     }));
     Object.assign(set.headers, PRINT_HTML_HEADERS);
     set.headers["content-disposition"] = `inline; filename="desk-lists.html"`;
@@ -1371,8 +1377,6 @@ const userExportRoutes = new Elysia()
       ? (await modelsQuery).filter((m: any) => m.eventId === eventId)
       : await modelsQuery;
 
-    const pricing = await loadPricingEntries(tenantDb, { userId: user!.id, eventId: eventId ?? undefined });
-
     const userSeqId = profile.seqId;
     const paddedUserId = String(userSeqId).padStart(4, "0");
 
@@ -1433,7 +1437,6 @@ const userExportRoutes = new Elysia()
       </tbody>
     </table>
   </div>
-  ${renderPricingHtml(pricing, lang)}
   <script>${PRINT_SCRIPT}</script>
 </body>
 </html>`;

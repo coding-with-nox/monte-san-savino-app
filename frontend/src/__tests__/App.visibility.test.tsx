@@ -73,3 +73,21 @@ describe("App help", () => {
     expect(screen.getByRole("button", { name: "Help for this page" })).toBeInTheDocument();
   });
 });
+
+describe("App settings moved to the admin panel", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem("language", "en");
+    localStorage.setItem("guidedTours.disabled", "true");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("ok")));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("/settings opens the Settings tab of the admin panel and has no navigation entry", async () => {
+    login("admin");
+    apiMock.mockReset().mockImplementation(async (path: string) => (path.startsWith("/settings") ? {} : []));
+    renderWithProviders(<MemoryRouter initialEntries={["/settings"]}><App /></MemoryRouter>);
+    expect(await screen.findByRole("tab", { name: "Settings" }, { timeout: 4000 })).toBeInTheDocument();
+    expect(link("Settings")).not.toBeInTheDocument();
+  });
+});

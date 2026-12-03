@@ -5,44 +5,33 @@ import {
   FormControl,
   InputLabel,
   MenuItem,
-  Paper,
   Select,
   Stack,
-  Tab,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  Tabs,
   TextField,
   Typography
 } from "@mui/material";
-import { api } from "../lib/api";
-import { Language, t } from "../lib/i18n";
-import { DEFAULT_THEME_PRESET, isThemePreset, ThemePreset } from "../lib/theme";
-import ActiveSwitch from "../lib/ActiveSwitch";
-import { detectDymo, DYMO_TEMPLATE_SETTING, isDymoLabelXml } from "../lib/dymo";
-import PageContainer from "../components/PageContainer";
-import SectionCard from "../components/SectionCard";
-import useToast from "../components/useToast";
-import { ActionButton } from "../components/ActionButton";
+import { api } from "../../lib/api";
+import { Language, t } from "../../lib/i18n";
+import { DEFAULT_THEME_PRESET, isThemePreset, ThemePreset } from "../../lib/theme";
+import ActiveSwitch from "../../lib/ActiveSwitch";
+import { detectDymo, DYMO_TEMPLATE_SETTING, isDymoLabelXml } from "../../lib/dymo";
+import SectionCard from "../../components/SectionCard";
+import useToast from "../../components/useToast";
+import { ActionButton } from "../../components/ActionButton";
 
-interface SettingsProps {
+interface SettingsTabProps {
   language: Language;
 }
 
-type SettingsTab = "general" | "theme" | "export" | "team";
-
-export default function Settings({ language }: SettingsProps) {
+export default function SettingsTab({ language }: SettingsTabProps) {
   const toast = useToast();
   const [settings, setSettings] = useState<Record<string, string>>({});
-  // "?tab=theme" (help page) opens that tab.
-  const [tab, setTab] = useState<SettingsTab>(() => {
-    const wanted = new URLSearchParams(window.location.search).get("tab");
-    return wanted === "theme" || wanted === "export" || wanted === "team" ? wanted : "general";
-  });
 
   const [prefixDraft, setPrefixDraft] = useState("");
   const [digitsDraft, setDigitsDraft] = useState("5");
@@ -279,21 +268,11 @@ export default function Settings({ language }: SettingsProps) {
   }, []);
 
   return (
-    <PageContainer>
+    <>
       {toast.node}
       <Stack spacing={2}>
-        <Typography variant="h4">{t(language, "settingsTitle")}</Typography>
 
-        <Paper data-tour="settings-tabs" variant="outlined">
-          <Tabs value={tab} onChange={(_, value) => setTab(value)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile>
-            <Tab value="general" label={t(language, "settingsTabGeneral")} />
-            <Tab value="theme" label={t(language, "settingsTabTheme")} />
-            <Tab value="export" label={t(language, "settingsTabExport")} />
-            <Tab value="team" label={t(language, "settingsTabTeam")} />
-          </Tabs>
-        </Paper>
-
-        {tab === "general" && (
+        {(
           <Box data-tour-scope="settings-general">
           <SectionCard tourId="settings-general" title={t(language, "settingsTabGeneral")}>
             <TableContainer>
@@ -392,7 +371,7 @@ export default function Settings({ language }: SettingsProps) {
           </Box>
         )}
 
-        {tab === "theme" && (
+        {(
           <Box data-tour-scope="settings-theme">
           <SectionCard tourId="settings-theme" title={t(language, "settingsTabTheme")}>
             <Stack spacing={2}>
@@ -433,7 +412,7 @@ export default function Settings({ language }: SettingsProps) {
           </Box>
         )}
 
-        {tab === "export" && (
+        {(
           <Box data-tour-scope="settings-export">
           <SectionCard tourId="settings-export" title={t(language, "settingsTabExport")}>
             <TableContainer>
@@ -551,7 +530,7 @@ export default function Settings({ language }: SettingsProps) {
           </Box>
         )}
 
-        {tab === "team" && (
+        {(
           <Box data-tour-scope="settings-team">
           <SectionCard tourId="settings-team" title={t(language, "settingsTabTeam")}>
             <Table>
@@ -583,6 +562,6 @@ export default function Settings({ language }: SettingsProps) {
           </Box>
         )}
       </Stack>
-    </PageContainer>
+    </>
   );
 }

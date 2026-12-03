@@ -5,7 +5,6 @@ import {
   FormControl,
   FormControlLabel,
   FormHelperText,
-  InputAdornment,
   InputLabel,
   List,
   ListItem,
@@ -20,14 +19,12 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Typography
 } from "@mui/material";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import { api } from "../../lib/api";
 import { Language, t, TranslationKey } from "../../lib/i18n";
-import { parseEuros } from "../../lib/pricing";
 import { DEFAULT_PRIZE_ORDER } from "../../lib/podium";
 import { roleLabel } from "../../lib/roles";
 import SectionCard from "../../components/SectionCard";
@@ -70,10 +67,9 @@ const SECTION_KEYS: Record<string, TranslationKey> = {
   admin: "sectionAdmin"
 };
 
-/** Admin-only rules: base fee, role/section visibility matrix and prize presentation order. */
+/** Admin-only rules: role/section visibility matrix, prize presentation order and registration. */
 export default function RulesTab({ language }: { language: Language }) {
   const toast = useToast();
-  const [fee, setFee] = useState("");
   const [matrix, setMatrix] = useState<Visibility | null>(null);
   const [matrixError, setMatrixError] = useState(false);
   const [order, setOrder] = useState<string[]>(DEFAULT_PRIZE_ORDER);
@@ -83,8 +79,6 @@ export default function RulesTab({ language }: { language: Language }) {
   useEffect(() => {
     api<Record<string, string>>("/settings")
       .then((s) => {
-        const cents = Number.parseInt(s?.baseFeeCents ?? "", 10);
-        if (Number.isFinite(cents)) setFee(String(cents / 100));
         setRegistration({
           status: s?.registrationStatus === "openday" || s?.registrationStatus === "closed" ? s.registrationStatus : "open",
           defaultPage: s?.defaultPublicPage === "register" ? "register" : "login",
@@ -116,14 +110,6 @@ export default function RulesTab({ language }: { language: Language }) {
     }
   }
 
-  function saveFee() {
-    const cents = parseEuros(fee);
-    if (cents === null) {
-      toast.error(t(language, "adminPriceInvalid"));
-      return;
-    }
-    void save("/admin/settings", { baseFeeCents: String(cents) });
-  }
 
   function toggle(role: string, section: string) {
     setMatrix((m) => {
@@ -179,24 +165,6 @@ export default function RulesTab({ language }: { language: Language }) {
   return (
     <Stack spacing={2}>
       {toast.node}
-      <SectionCard tourId="rules-fee" title={t(language, "rulesFeeTitle")}>
-        <Stack spacing={1.5}>
-          <Typography variant="body2" color="text.secondary">{t(language, "rulesFeeHelp")}</Typography>
-          <Stack direction="row" spacing={1} alignItems="center">
-            <TextField
-              size="small"
-              label={t(language, "rulesFeeLabel")}
-              value={fee}
-              onChange={(e) => setFee(e.target.value)}
-              inputProps={{ inputMode: "decimal" }}
-              InputProps={{ startAdornment: <InputAdornment position="start">€</InputAdornment> }}
-            />
-            <ActionButton tip={t(language, "tipRulesSaveFee")} variant="contained" size="small" onClick={saveFee} disabled={saving || !fee.trim()}>
-              {t(language, "adminSave")}
-            </ActionButton>
-          </Stack>
-        </Stack>
-      </SectionCard>
 
       <SectionCard tourId="rules-visibility" title={t(language, "rulesVisibilityTitle")}>
         {matrixError && <Alert severity="warning">{t(language, "rulesLoadError")}</Alert>}

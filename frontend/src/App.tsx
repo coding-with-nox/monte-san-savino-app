@@ -41,7 +41,6 @@ import HowToRegIcon from "@mui/icons-material/HowToReg";
 import ViewInArIcon from "@mui/icons-material/ViewInAr";
 import LocalOfferIcon from "@mui/icons-material/LocalOffer";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import SettingsIcon from "@mui/icons-material/Settings";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import PrivacyTipIcon from "@mui/icons-material/PrivacyTip";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
@@ -58,7 +57,6 @@ const Teams = lazy(() => import("./pages/Teams"));
 const PublicEvents = lazy(() => import("./pages/PublicEvents"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Users = lazy(() => import("./pages/Users"));
-const Settings = lazy(() => import("./pages/Settings"));
 const Labels = lazy(() => import("./pages/Labels"));
 const Stats = lazy(() => import("./pages/Stats"));
 const Podium = lazy(() => import("./pages/Podium"));
@@ -246,7 +244,6 @@ export default function App() {
     { label: t(language, "navLabels"), path: "/labels", minRole: "manager" as Role, section: "labels", icon: <LocalOfferIcon /> },
     { label: t(language, "navStats"), path: "/stats", minRole: "jury_president" as Role, section: "stats", icon: <BarChartIcon /> },
     { label: t(language, "navAwards"), path: "/podium", minRole: "manager" as Role, section: "podium", icon: <EmojiEventsIcon /> },
-    { label: t(language, "navSettings"), path: "/settings", minRole: "admin" as Role, section: "settings", icon: <SettingsIcon /> },
     { label: t(language, "navHelp"), path: "/help", minRole: null, section: null, icon: <MenuBookIcon /> },
     { label: t(language, "navPrivacy"), path: "/privacy", minRole: null, section: null, icon: <PrivacyTipIcon /> }
   ];
@@ -445,7 +442,7 @@ export default function App() {
             <Route path="/labels" element={<Protected><RequireRole min="manager">{guard("labels", <Labels language={language} />)}</RequireRole></Protected>} />
             <Route path="/stats" element={<Protected><RequireRole min="jury_president">{guard("stats", <Stats language={language} />)}</RequireRole></Protected>} />
             <Route path="/podium" element={<Protected><RequireRole min="manager">{guard("podium", <Podium language={language} />)}</RequireRole></Protected>} />
-            <Route path="/settings" element={<Protected><RequireRole min="admin">{guard("settings", <Settings language={language} />)}</RequireRole></Protected>} />
+            <Route path="/settings" element={<Navigate to="/admin?tab=settings" replace />} />
             <Route path="/help" element={<Help language={language} />} />
             <Route path="/privacy" element={<Privacy language={language} />} />
             <Route path="*" element={<Navigate to="/" replace />} />

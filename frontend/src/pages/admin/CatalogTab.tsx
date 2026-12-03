@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Box,
   FormControl,
-  InputAdornment,
   InputLabel,
   MenuItem,
   Select,
@@ -25,7 +24,6 @@ import MissingModelsCard from "./MissingModelsCard";
 import LevelUpReportCard from "./LevelUpReportCard";
 import { useConfirm } from "../../components/ConfirmDialog";
 import useToast from "../../components/useToast";
-import { MemberRole, parseEuros } from "../../lib/pricing";
 import type { AdminData } from "./useAdminData";
 import { ActionButton, TipIconButton } from "../../components/ActionButton";
 
@@ -37,9 +35,6 @@ export default function CatalogTab({ language, data }: { language: Language; dat
   const [levels, setLevels] = useState<Level[]>([]);
   const [newLevelName, setNewLevelName] = useState("");
   const [newLevelSortOrder, setNewLevelSortOrder] = useState("");
-  const [memberRoles, setMemberRoles] = useState<MemberRole[]>([]);
-  const [newMemberRoleName, setNewMemberRoleName] = useState("");
-  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   // Event shared by the medals, special awards and judges imports (step 10).
   const [importEventId, setImportEventId] = useState("");
   const toast = useToast();
@@ -48,13 +43,9 @@ export default function CatalogTab({ language, data }: { language: Language; dat
   async function loadLevels() {
     try { setLevels(await api<Level[]>("/admin/levels")); } catch { setLevels([]); }
   }
-  async function loadMemberRoles() {
-    try { setMemberRoles(await api<MemberRole[]>("/admin/member-roles")); } catch { setMemberRoles([]); }
-  }
   useEffect(() => {
     ensureModels();
     void loadLevels();
-    void loadMemberRoles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -88,40 +79,6 @@ export default function CatalogTab({ language, data }: { language: Language; dat
     try {
       await api(`/admin/levels/${id}`, { method: "DELETE" });
       await loadLevels();
-    } catch (err: any) {
-      catalogError(err);
-    }
-  }
-  async function savePrice(role: MemberRole) {
-    const price = parseEuros(priceDrafts[role.id] ?? "");
-    if (price === null) {
-      toast.error(t(language, "adminPriceInvalid"));
-      return;
-    }
-    try {
-      await api(`/admin/member-roles/${role.id}`, { method: "PUT", body: JSON.stringify({ price }) });
-      setPriceDrafts(({ [role.id]: _saved, ...rest }) => rest);
-      await loadMemberRoles();
-      toast.success(t(language, "adminSaved"));
-    } catch (err: any) {
-      toast.error(err?.message ?? String(err));
-    }
-  }
-  async function createMemberRole() {
-    if (!newMemberRoleName.trim()) return;
-    try {
-      await api("/admin/member-roles", { method: "POST", body: JSON.stringify({ name: newMemberRoleName.trim() }) });
-      setNewMemberRoleName("");
-      await loadMemberRoles();
-    } catch (err: any) {
-      catalogError(err);
-    }
-  }
-  async function deleteMemberRole(id: string) {
-    if (!(await confirm(t(language, "confirmDelete")))) return;
-    try {
-      await api(`/admin/member-roles/${id}`, { method: "DELETE" });
-      await loadMemberRoles();
     } catch (err: any) {
       catalogError(err);
     }
@@ -229,52 +186,6 @@ export default function CatalogTab({ language, data }: { language: Language; dat
         </TableContainer>
       </SectionCard>
 
-      <SectionCard tourId="admin-roles" title={t(language, "adminMemberRolesTitle")}>
-        <Stack direction="row" spacing={1} sx={{ mb: 2 }} alignItems="center">
-          <TextField size="small" label={t(language, "adminMemberRoleName")} value={newMemberRoleName} onChange={(e) => setNewMemberRoleName(e.target.value)} />
-          <ActionButton tip={t(language, "tipMemberRoleAdd")} variant="contained" size="small" onClick={createMemberRole} disabled={!newMemberRoleName.trim()}>
-            {t(language, "adminMemberRolesAddButton")}
-          </ActionButton>
-        </Stack>
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ fontWeight: 700 }}>{t(language, "adminMemberRoleName")}</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>{t(language, "adminMemberRolePrice")}</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {memberRoles.map((role) => (
-                <TableRow key={role.id}>
-                  <TableCell>{role.name}</TableCell>
-                  <TableCell>
-                    <Stack direction="row" spacing={1} alignItems="center">
-                      <TextField
-                        size="small"
-                        sx={{ width: 110 }}
-                        value={priceDrafts[role.id] ?? (role.price != null ? String(role.price / 100) : "")}
-                        onChange={(e) => setPriceDrafts((d) => ({ ...d, [role.id]: e.target.value }))}
-                        inputProps={{ inputMode: "decimal", "aria-label": `${t(language, "adminMemberRolePrice")}: ${role.name}` }}
-                        InputProps={{ startAdornment: <InputAdornment position="start">€</InputAdornment> }}
-                      />
-                      <ActionButton tip={t(language, "tipMemberRolePrice")} size="small" onClick={() => savePrice(role)} disabled={priceDrafts[role.id] === undefined}>
-                        {t(language, "adminSave")}
-                      </ActionButton>
-                    </Stack>
-                  </TableCell>
-                  <TableCell align="right">
-                    <TipIconButton tip={t(language, "tipMemberRoleDelete")} aria-label={`${t(language, "actionDelete")} ${role.name}`} size="small" color="error" onClick={() => deleteMemberRole(role.id)}>
-                      <DeleteIcon fontSize="small" />
-                    </TipIconButton>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </SectionCard>
       {confirmNode}
       {toast.node}
     </Stack>

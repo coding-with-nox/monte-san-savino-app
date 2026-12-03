@@ -57,7 +57,7 @@ import CoauthorsEditor, { Coauthor, coauthorPayload, emptyCoauthor, isCoauthorVa
 import PriceSummary, { PriceLine } from "../components/PriceSummary";
 import { downloadAuthenticatedFile } from "../lib/download";
 import { openHtmlExport } from "../lib/exports";
-import { EventPricing, formatCents, MemberRole, PricingResponse } from "../lib/pricing";
+import { canSeeFees, EventPricing, formatCents, MemberRole, PricingResponse } from "../lib/pricing";
 import { ActionButton, TipIconButton } from "../components/ActionButton";
 import OwnerField, { Participant, participantLabel, participantName } from "../components/OwnerField";
 import { hasPermission, useAccess } from "../lib/access";
@@ -149,7 +149,7 @@ export default function Models({ language }: ModelsProps) {
   async function loadEnrollmentState() {
     const [rows, fees] = await Promise.all([
       api<Enrollment[]>("/enrollments").catch(() => [] as Enrollment[]),
-      api<PricingResponse>("/pricing/me").catch(() => null)
+      canSeeFees(role) ? api<PricingResponse>("/pricing/me").catch(() => null) : Promise.resolve(null)
     ]);
     setEnrollments(Array.isArray(rows) ? rows : []);
     setEventPricing(fees?.events ?? []);
@@ -170,10 +170,10 @@ export default function Models({ language }: ModelsProps) {
     }
   }
 
-  async function printEnrollment(eventId: string) {
-    setPrintingEventId(eventId);
+  async function printEnrollment(eventId?: string) {
+    setPrintingEventId(eventId ?? "all");
     try {
-      await openHtmlExport("/exports/model-card/pdf", { eventId });
+      await openHtmlExport("/exports/model-card/pdf", eventId ? { eventId } : {});
     } catch (err: any) {
       toast.error(err?.message ?? String(err));
     } finally {
@@ -557,7 +557,7 @@ export default function Models({ language }: ModelsProps) {
 
   // Current fee of the event (computed by the backend), shown next to the price preview.
   useEffect(() => {
-    if (!panelOpen || !pricingEventId || (isCreating && owner)) { setPricing(null); return; }
+    if (!panelOpen || !pricingEventId || (isCreating && owner) || !canSeeFees(role)) { setPricing(null); return; }
     let cancelled = false;
     api<PricingResponse>(`/pricing/me?eventId=${encodeURIComponent(pricingEventId)}`)
       .then((res) => { if (!cancelled) setPricing(res?.events?.[0] ?? null); })
@@ -743,7 +743,7 @@ export default function Models({ language }: ModelsProps) {
                 </Grid>
               )}
             </Grid>
-            {pricePreview}
+            {canSeeFees(role) && pricePreview}
           </>
         )}
         </Stack>
@@ -772,7 +772,7 @@ export default function Models({ language }: ModelsProps) {
             {nameField}
             {classFields}
             {teamFields}
-            {editIsTeam && pricePreview}
+            {editIsTeam && canSeeFees(role) && pricePreview}
             {noteFields}
             {!isCreating && detail?.model && (
               <Stack direction="row" alignItems="center" spacing={1}>
@@ -987,7 +987,7 @@ export default function Models({ language }: ModelsProps) {
             </TableContainer>
           )}
         </SectionCard>
-        {eventPricing.map((p) => (
+        {canSeeFees(role) ? eventPricing.map((p) => (
           <SectionCard
             tourId="models-fee"
             key={p.eventId}
@@ -1007,7 +1007,21 @@ export default function Models({ language }: ModelsProps) {
           >
             <PriceSummary language={language} pricing={p} />
           </SectionCard>
-        ))}
+        )) : (
+          // Participants print their enrollment sheet without any amount.
+          <SectionCard tourId="models-fee" title={t(language, "navEnrollments")}>
+            <ActionButton
+              tip={t(language, "tipPrintEnrollment")}
+              variant="outlined"
+              size="small"
+              startIcon={<PrintIcon />}
+              onClick={() => printEnrollment()}
+              disabled={printingEventId !== null}
+            >
+              {t(language, "enrollmentsPrint")}
+            </ActionButton>
+          </SectionCard>
+        )}
       </Stack>
     </PageContainer>
   );
