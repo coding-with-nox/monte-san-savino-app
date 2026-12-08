@@ -103,17 +103,46 @@ export const adminUserRoutes = new Elysia({ prefix: "/admin/users" })
     }
   })
   .get("/", async ({ tenantDb, query, set }) => {
+    const q = query.q?.trim();
+    // % _ \ are literal characters in the search term, not LIKE wildcards.
+    const pattern = q ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : null;
+    // Participant number: exact match when the term is numeric (leading zeros ignored, e.g. "0173").
+    const where = pattern
+      ? or(
+          ilike(usersTable.email, pattern),
+          ilike(usersTable.username, pattern),
+          ilike(userProfilesTable.firstName, pattern),
+          ilike(userProfilesTable.lastName, pattern),
+          /^\d{1,9}$/.test(q!) ? eq(usersTable.seqId, Number(q)) : undefined
+        )
+      : undefined;
     return await withPagination(
       { query: query as any, set: set as any },
-      async () => Number((await tenantDb.select({ n: sql<number>`count(*)::int` }).from(usersTable))[0]?.n ?? 0),
+      async () => Number((await tenantDb
+        .select({ n: sql<number>`count(*)::int` })
+        .from(usersTable)
+        .leftJoin(userProfilesTable, eq(usersTable.id, userProfilesTable.userId))
+        .where(where))[0]?.n ?? 0),
       (page) => applyPage(tenantDb.select({
         id: usersTable.id,
         email: usersTable.email,
         role: usersTable.role,
-        isActive: usersTable.isActive
-      }).from(usersTable).$dynamic(), usersTable.id, page)
+        isActive: usersTable.isActive,
+        seqId: usersTable.seqId,
+        username: usersTable.username,
+        firstName: userProfilesTable.firstName,
+        lastName: userProfilesTable.lastName
+      }).from(usersTable)
+        .leftJoin(userProfilesTable, eq(usersTable.id, userProfilesTable.userId))
+        .where(where)
+        .$dynamic(), usersTable.id, page)
     );
   }, {
+    query: t.Object({
+      q: t.Optional(t.String({ maxLength: 200 })),
+      limit: t.Optional(t.String()),
+      offset: t.Optional(t.String())
+    }),
     detail: {
       summary: "Lista utenti",
       tags: ["Admin"],

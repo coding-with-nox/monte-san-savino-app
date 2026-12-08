@@ -64,11 +64,12 @@ type SignupForm = {
   emergencyContactName: string;
   emergencyContact: string;
   privacy: boolean;
+  ceremony: boolean;
 };
 
 const EMPTY_SIGNUP: SignupForm = {
   email: "", username: "", password: "", confirm: "", firstName: "", lastName: "", phone: "", country: "IT",
-  city: "", address: "", emergencyContactName: "", emergencyContact: "", privacy: false
+  city: "", address: "", emergencyContactName: "", emergencyContact: "", privacy: false, ceremony: false
 };
 
 type Errors = Partial<Record<keyof SignupForm, string>>;
@@ -200,6 +201,7 @@ export default function Login({ language }: LoginProps) {
     if (index === 2) {
       if (form.emergencyContact.trim() && !matchIsValidTel(form.emergencyContact)) next.emergencyContact = tr("profilePhoneError");
       if (!form.privacy) next.privacy = tr("signupPrivacyRequired");
+      if (!form.ceremony) next.ceremony = tr("signupCeremonyAckRequired");
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -224,6 +226,7 @@ export default function Login({ language }: LoginProps) {
           ...(username ? { username } : {}),
           password: form.password,
           privacyAccepted: true,
+          ceremonyPresenceAck: true,
           privacyVersion: PRIVACY_POLICY_VERSION,
           ...(turnstileSiteKey ? { turnstileToken } : {})
         })
@@ -503,6 +506,13 @@ export default function Login({ language }: LoginProps) {
                       <Link href="/privacy" target="_blank" rel="noopener" variant="body2">{tr("signupPrivacyLink")}</Link>
                     </Box>
                     {errors.privacy && <FormHelperText error>{errors.privacy}</FormHelperText>}
+                  </Box>
+                  <Box>
+                    <FormControlLabel
+                      control={<Checkbox checked={form.ceremony} onChange={(e) => set("ceremony", e.target.checked)} />}
+                      label={<Typography variant="body2">{tr("signupCeremonyAck")}</Typography>}
+                    />
+                    {errors.ceremony && <FormHelperText error>{errors.ceremony}</FormHelperText>}
                   </Box>
                   {turnstileSiteKey && (
                     <TurnstileWidget ref={turnstileRef} siteKey={turnstileSiteKey} onToken={setTurnstileToken} />

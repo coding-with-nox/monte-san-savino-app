@@ -72,6 +72,10 @@ export const identityRoutes = new Elysia({ prefix: "/auth" })
       set.status = 400;
       return { error: "The privacy notice must be accepted" };
     }
+    if (body.ceremonyPresenceAck !== true) {
+      set.status = 400;
+      return { error: "The ceremony presence acknowledgement must be accepted", code: "CEREMONY_ACK_REQUIRED" };
+    }
     const username = normalizeUsername(body.username);
     if (!username.ok) {
       set.status = 400;
@@ -94,7 +98,11 @@ export const identityRoutes = new Elysia({ prefix: "/auth" })
       const created = await uc.execute({ id: crypto.randomUUID(), email: body.email, password: body.password, username: username.value });
       // Accountability (GDPR art. 7/5.2): store when and which privacy notice version was acknowledged.
       await db.update(usersTable)
-        .set({ privacyAcceptedAt: new Date(), privacyPolicyVersion: body.privacyVersion.slice(0, 32) })
+        .set({
+          privacyAcceptedAt: new Date(),
+          privacyPolicyVersion: body.privacyVersion.slice(0, 32),
+          ceremonyPresenceAckAt: new Date()
+        })
         .where(eq(usersTable.id, created.id as any));
       return created;
     } catch (error) {
@@ -118,6 +126,7 @@ export const identityRoutes = new Elysia({ prefix: "/auth" })
       email: t.String(),
       password: t.String(),
       privacyAccepted: t.Boolean(),
+      ceremonyPresenceAck: t.Optional(t.Boolean()),
       privacyVersion: t.String({ minLength: 1, maxLength: 32 }),
       username: t.Optional(t.String({ maxLength: 100 })),
       turnstileToken: t.Optional(t.String({ maxLength: 2048 }))

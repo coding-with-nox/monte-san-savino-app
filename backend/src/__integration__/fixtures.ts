@@ -29,7 +29,8 @@ export async function createUser(role: Role = "user") {
   const id = crypto.randomUUID();
   const email = `${role}-${id}@example.com`;
   const db = getTestDb();
-  await db.insert(usersTable).values({ id, email, role, passwordHash: "unused", isActive: true });
+  // Acknowledged by default (ceremony presence): tests needing the 409 guard clear it explicitly.
+  await db.insert(usersTable).values({ id, email, role, passwordHash: "unused", isActive: true, ceremonyPresenceAckAt: new Date() });
   const [row] = await db.select({ seqId: usersTable.seqId }).from(usersTable).where(eq(usersTable.id, id));
   const { token } = await new JwtTokenService().signAccess({ sub: id, email, role });
   return { id, email, token, seqId: row.seqId! };

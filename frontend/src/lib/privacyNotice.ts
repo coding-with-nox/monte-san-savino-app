@@ -33,6 +33,7 @@ const it: PrivacyNotice = {
         "Anagrafica: nome, cognome, telefono, nazione, città e, se lo indichi, indirizzo.",
         "Contatto di emergenza, se lo indichi: nome e telefono di una persona da avvisare. Informala che ci hai dato i suoi dati.",
         "Partecipazione: modelli iscritti, foto, categorie, coautori (nome, cognome ed eventuale email), voti e premi.",
+        "Prendo atto che, per essere candidato ai premi più alti (Best e Trofei), devo essere fisicamente presente alla cerimonia di premiazione. Conserviamo data e ora di questa presa d'atto.",
         "Dati tecnici: registri del server (indirizzo IP, data e ora delle richieste) per sicurezza e funzionamento."
       ]
     },
@@ -108,6 +109,7 @@ const en: PrivacyNotice = {
         "Personal details: first name, last name, phone, country, city and, if you give it, address.",
         "Emergency contact, if you give it: name and phone of a person to notify. Please tell them you shared their details.",
         "Participation: enrolled models, photos, categories, coauthors (name, surname and optional email), votes and awards.",
+        "I acknowledge that, to be a candidate for the highest awards (Best and Trophies), I must be physically present at the awards ceremony. We keep the date and time of this acknowledgement.",
         "Technical data: server logs (IP address, date and time of requests) for security and operation."
       ]
     },

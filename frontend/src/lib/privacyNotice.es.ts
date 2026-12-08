@@ -18,6 +18,7 @@ export const es: PrivacyNotice = {
         "Datos personales: nombre, apellidos, teléfono, país, ciudad y, si lo indicas, dirección.",
         "Contacto de emergencia, si lo indicas: nombre y teléfono de una persona a la que avisar. Infórmala de que nos has facilitado sus datos.",
         "Participación: modelos inscritos, fotos, categorías, coautores (nombre, apellidos y, en su caso, email), votos y premios.",
+        "Tomo nota de que, para ser candidato a los premios más altos (Best y Trofeos), debo estar físicamente presente en la ceremonia de premiación. Conservamos la fecha y hora de esta toma de nota.",
         "Datos técnicos: registros del servidor (dirección IP, fecha y hora de las solicitudes) por seguridad y funcionamiento."
       ]
     },

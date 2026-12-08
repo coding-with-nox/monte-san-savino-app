@@ -15,7 +15,7 @@ const EXPIRED_TOKEN = "expired-reset-token-0123456789abcdefghijklmn";
 const LONG = 20_000;
 
 const register = (body: Record<string, unknown>) =>
-  request("POST", "/auth/register", undefined, { privacyAccepted: true, privacyVersion: "2026-11-27", password: PASSWORD, ...body });
+  request("POST", "/auth/register", undefined, { privacyAccepted: true, ceremonyPresenceAck: true, privacyVersion: "2026-11-27", password: PASSWORD, ...body });
 
 const login = (email: string, password = PASSWORD) => request("POST", "/auth/login", undefined, { email, password });
 
@@ -55,7 +55,7 @@ describe("integration username on registration and login", () => {
   it("answers 409 USERNAME_TAKEN for the same username in any case", async () => {
     expect((await register({ email: "first@example.com", username: "mario_rossi" })).status).toBe(200);
     const dup = await request("POST", "/auth/register", undefined, {
-      email: "second@example.com", password: PASSWORD, privacyAccepted: true, privacyVersion: "2026-11-27", username: "MARIO_ROSSI"
+      email: "second@example.com", password: PASSWORD, privacyAccepted: true, ceremonyPresenceAck: true, privacyVersion: "2026-11-27", username: "MARIO_ROSSI"
     });
     expect(dup.status).toBe(409);
     expect(dup.json.code).toBe("USERNAME_TAKEN");

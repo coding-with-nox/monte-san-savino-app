@@ -18,6 +18,7 @@ export const fr: PrivacyNotice = {
         "Données personnelles : prénom, nom, téléphone, pays, ville et, si vous le indiquez, adresse.",
         "Contact d'urgence, si vous le indiquez : nom et téléphone d'une personne à prévenir. Veuillez l'informer que vous nous avez communiqué ses coordonnées.",
         "Participation : modèles inscrits, photos, catégories, coauteurs (nom, prénom et e-mail facultatif), votes et prix.",
+        "Je prends acte que, pour être candidat aux prix les plus élevés (Best et Trophées), je dois être physiquement présent à la cérémonie de remise des prix. Nous conservons la date et l'heure de cette prise d'acte.",
         "Données techniques : journaux du serveur (adresse IP, date et heure des requêtes) pour la sécurité et le fonctionnement."
       ]
     },

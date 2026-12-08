@@ -1,5 +1,5 @@
 import { isLanguage } from "./i18n";
-import { api } from "./api";
+import { api, errorCode } from "./api";
 
 export type ExportParams = Record<string, string | null | undefined>;
 
@@ -19,6 +19,21 @@ export function buildQuery(params: ExportParams): string {
   if (!q.has("lang")) q.set("lang", currentLang());
   const s = q.toString();
   return s ? `?${s}` : "";
+}
+
+/**
+ * Runs a model-card print. The backend answers 409 CEREMONY_ACK_REQUIRED until the participant
+ * acknowledged that top awards need presence at the ceremony: `accept` asks for it, then the print runs again.
+ */
+export async function printWithCeremonyAck(print: () => Promise<void>, accept: () => Promise<boolean>): Promise<void> {
+  try {
+    await print();
+  } catch (err) {
+    if (errorCode(err) !== "CEREMONY_ACK_REQUIRED") throw err;
+    if (!(await accept())) return;
+    await api("/users/ceremony-presence-ack", { method: "POST" });
+    await print();
+  }
 }
 
 /**

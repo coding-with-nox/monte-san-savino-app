@@ -133,6 +133,7 @@ describe("Signup flow", () => {
     await user.type(screen.getByLabelText(/^city/i), "Arezzo");
     await user.click(screen.getByRole("button", { name: "Next" }));
     await user.click(await screen.findByRole("checkbox", { name: /privacy notice/i }));
+    await user.click(await screen.findByRole("checkbox", { name: /physically present/i }));
   }
 
   it("switches between the Sign in and Sign up tabs", async () => {
@@ -173,6 +174,15 @@ describe("Signup flow", () => {
     expect(apiMock).not.toHaveBeenCalled();
   });
 
+  it("requires the ceremony presence acknowledgement", async () => {
+    const user = await openSignup();
+    await completeSteps(user);
+    await user.click(screen.getByRole("checkbox", { name: /physically present/i })); // uncheck
+    await user.click(screen.getByRole("button", { name: /create account/i }));
+    expect(await screen.findByText(/must acknowledge that the highest awards/i)).toBeInTheDocument();
+    expect(apiMock).not.toHaveBeenCalled();
+  });
+
   it("registers, logs in, saves the personal details and goes home", async () => {
     apiMock
       .mockResolvedValueOnce({})
@@ -183,7 +193,7 @@ describe("Signup flow", () => {
     await user.click(screen.getByRole("button", { name: /create account/i }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/"));
     expect(apiMock.mock.calls.map((c) => c[0])).toEqual(["/auth/register", "/auth/login", "/users/profile"]);
-    expect(JSON.parse(apiMock.mock.calls[0][1].body)).toEqual({ email: "new@b.it", password: "secret123", privacyAccepted: true, privacyVersion: expect.any(String) });
+    expect(JSON.parse(apiMock.mock.calls[0][1].body)).toEqual({ email: "new@b.it", password: "secret123", privacyAccepted: true, ceremonyPresenceAck: true, privacyVersion: expect.any(String) });
     expect(JSON.parse(apiMock.mock.calls[2][1].body)).toMatchObject({
       firstName: "Anna", lastName: "Verdi", city: "Arezzo", country: "IT", phone: expect.stringContaining("333")
     });
