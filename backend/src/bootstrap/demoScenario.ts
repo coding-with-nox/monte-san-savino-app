@@ -42,7 +42,14 @@ const PEOPLE: Person[] = [
   { key: "user7", email: "user7@contest.it", role: "user", firstName: "Francesca", lastName: "Neri", city: "Genova", country: "IT" },
   { key: "user8", email: "user8@contest.it", role: "user", firstName: "Hans", lastName: "Weber", city: "Wien", country: "AT" },
   { key: "user9", email: "user9@contest.it", role: "user", firstName: "Giulia", lastName: "Piccoli", city: "Arezzo", country: "IT" },
-  { key: "user10", email: "user10@contest.it", role: "user", firstName: "Leo", lastName: "Junior", city: "Firenze", country: "IT" }
+  { key: "user10", email: "user10@contest.it", role: "user", firstName: "Leo", lastName: "Junior", city: "Firenze", country: "IT" },
+  // Academy students: accounts created by the course registration, no models.
+  { key: "academy1", email: "academy1@contest.it", role: "user", firstName: "Lucia", lastName: "Bianchi", city: "Arezzo", country: "IT" },
+  { key: "academy2", email: "academy2@contest.it", role: "user", firstName: "Matteo", lastName: "Galli", city: "Siena", country: "IT" },
+  { key: "academy3", email: "academy3@contest.it", role: "user", firstName: "Sofia", lastName: "Conti", city: "Cortona", country: "IT" },
+  { key: "academy4", email: "academy4@contest.it", role: "user", firstName: "Emma", lastName: "Schulz", city: "Graz", country: "AT" },
+  { key: "academy5", email: "academy5@contest.it", role: "user", firstName: "Davide", lastName: "Fontana", city: "Lucca", country: "IT" },
+  { key: "academy6", email: "academy6@contest.it", role: "user", firstName: "Inès", lastName: "Moreau", city: "Nice", country: "FR" }
 ];
 
 /** Ranks of the three judges (0-4). Sum: 11-12 Gold, 9-10 Silver, 7-8 Bronze, 4-6 Highly Commended. */
@@ -54,12 +61,14 @@ type DemoModel = {
 /** Judged event. Class 9 (Storytelling Standard) stays open with two votes out of three. */
 const JUDGED_MODELS: DemoModel[] = [
   { owner: "user9", classId: 0, name: "Il mio primo cavaliere", ranks: [3, 3, 2] },
+  { owner: "user9", classId: 0, name: "Scudiero con stendardo", ranks: [2, 3, 3] },
   { owner: "user10", classId: 0, name: "Goblin con lanterna", ranks: [2, 2, 1] },
   { owner: "user1", classId: 1, name: "Legionario romano", ranks: [4, 4, 3] },
   { owner: "user3", classId: 1, name: "Cavaliere templare", ranks: [3, 3, 3] },
   { owner: "user4", classId: 1, name: "Samurai Sengoku", ranks: [3, 2, 2] },
   { owner: "user5", classId: 1, name: "Ussaro napoleonico", missing: true },
   { owner: "user6", classId: 2, name: "Ufficiale prussiano", ranks: [4, 4, 4] },
+  { owner: "user6", classId: 2, name: "Corazziere francese", ranks: [4, 4, 4] },
   { owner: "user7", classId: 2, name: "Vichingo a Lindisfarne", ranks: [4, 2, 3], notes: "Base scolpita a mano." },
   { owner: "user8", classId: 2, name: "Granatiere della Guardia", ranks: [2, 2, 2] },
   { owner: "user2", classId: 3, name: "Drago rosso", ranks: [4, 3, 3] },
@@ -68,6 +77,13 @@ const JUDGED_MODELS: DemoModel[] = [
   { owner: "user6", classId: 4, name: "Re dei non morti", ranks: [4, 4, 3] },
   { owner: "user7", classId: 4, name: "Paladino della luce", ranks: [3, 3, 3] },
   { owner: "user8", classId: 4, name: "Demone degli abissi", ranks: [3, 4, 3], team: true },
+  { owner: "user1", classId: 5, name: "Carro di Boudicca", ranks: [3, 3, 3] },
+  { owner: "user7", classId: 5, name: "Cavaliere normanno", ranks: [2, 2, 3] },
+  { owner: "user8", classId: 5, name: "Fante sannita", ranks: [1, 2, 1] },
+  { owner: "user3", classId: 7, name: "Sciamano orchesco", ranks: [4, 3, 4] },
+  { owner: "user4", classId: 7, name: "Fata dei boschi", ranks: [2, 1, 2] },
+  { owner: "user2", classId: 11, name: "Busto di Garibaldi", ranks: [3, 4, 3] },
+  { owner: "user6", classId: 25, name: "Mucca chianina", ranks: [4, 4, 4] },
   { owner: "user2", classId: 9, name: "La ritirata di Russia", ranks: [3, 3] },
   { owner: "user4", classId: 9, name: "Imboscata nella foresta", ranks: [4, 3] },
   { owner: "user5", classId: 9, name: "L'ultimo bastione", checkedIn: false },
@@ -82,7 +98,23 @@ const OPEN_MODELS: DemoModel[] = [
 ];
 
 /** Classes the manager closes; Storytelling (9) stays open and Out Of Competition (26) is never judged. */
-const CLOSED_CLASSES = [0, 1, 2, 3, 4];
+const CLOSED_CLASSES = [0, 1, 2, 3, 4, 5, 7, 11, 25];
+
+/** Special awards assigned for the ceremony: [honor code, model, whole display]. Best Of Show is presented last. */
+const HONOR_ASSIGNMENTS: [string, string, boolean][] = [
+  ["bos", "Ufficiale prussiano", false],
+  ["bop", "Re dei non morti", true],
+  ["boss", "Legionario romano", false],
+  ["bs", "Busto di Garibaldi", false],
+  ["bof", "Sciamano orchesco", false],
+  ["boh", "Carro di Boudicca", false]
+];
+
+/** Academy registrations: [course index, person]. All of them are pre-enrolled in the open event (base fee waived). */
+const ACADEMY_REGISTRATIONS: [number, string][] = [
+  [0, "user2"], [0, "academy1"], [0, "academy2"], [0, "academy3"], [0, "academy4"],
+  [1, "user3"], [1, "academy5"], [1, "academy6"]
+];
 
 const BRACKETS = [
   { medalLabel: "None", medalRank: 0, lowLimit: 0, highLimit: 3 },
@@ -217,9 +249,7 @@ export async function seedDemoScenario(input: DemoScenarioInput): Promise<void> 
       modelId: withModel ? m.modelId : null, assignedBy: adminId
     });
   };
-  await assign("bos", "Ufficiale prussiano", true);
-  await assign("bop", "Re dei non morti", false);
-  await assign("boss", "Legionario romano", true);
+  for (const [codeKey, modelName, wholeDisplay] of HONOR_ASSIGNMENTS) await assign(codeKey, modelName, !wholeDisplay);
 
   await db.insert(specialMentionsTable).values([
     { id: crypto.randomUUID(), eventId: input.judgedEventId, modelId: modelOf("Il mio primo cavaliere").modelId, title: "Giovane promessa", description: "Menzione della giuria per il miglior esordiente.", awardedBy: adminId },
@@ -239,7 +269,7 @@ export async function seedDemoScenario(input: DemoScenarioInput): Promise<void> 
     { id: crypto.randomUUID(), eventId: input.openEventId, name: "Colori Arezzo", tier: "silver" }
   ]);
 
-  // --- Academy courses linked to the open event, with one registration (user2 pre-enrolled, base fee waived) ---
+  // --- Academy courses linked to the open event, with their students (pre-enrolled, base fee waived) ---
   const courseIds = [crypto.randomUUID(), crypto.randomUUID()];
   await db.insert(academyCoursesTable).values([
     { id: courseIds[0], name: "Academy 1", description: "Corso di pittura base", startDate: isoDay(20), endDate: isoDay(21),
@@ -247,12 +277,16 @@ export async function seedDemoScenario(input: DemoScenarioInput): Promise<void> 
     { id: courseIds[1], name: "Academy 2", description: "Corso di pittura avanzata", startDate: isoDay(45), endDate: isoDay(46),
       location: "Monte San Savino", maxSeats: 8, eventId: input.openEventId, active: true }
   ]);
-  await db.insert(courseRegistrationsTable).values({ id: crypto.randomUUID(), courseId: courseIds[0], userId: input.user2Id, phone: "+39 333 0000000" });
-  await db.insert(registrationsTable).values({
-    id: crypto.randomUUID(), userId: input.user2Id, eventId: input.openEventId, modelId: null, categoryId: null,
+  await db.insert(courseRegistrationsTable).values(ACADEMY_REGISTRATIONS.map(([course, key], i) => ({
+    id: crypto.randomUUID(), courseId: courseIds[course], userId: id(key), phone: `+39 333 000000${i}`
+  })));
+  await db.insert(registrationsTable).values(ACADEMY_REGISTRATIONS.map(([, key]) => ({
+    id: crypto.randomUUID(), userId: id(key), eventId: input.openEventId, modelId: null, categoryId: null,
     status: "accepted", checkedIn: false
-  });
-  await db.insert(academyParticipantsTable).values({ userId: input.user2Id, eventId: input.openEventId, courseId: courseIds[0] });
+  })));
+  await db.insert(academyParticipantsTable).values(ACADEMY_REGISTRATIONS.map(([course, key]) => ({
+    userId: id(key), eventId: input.openEventId, courseId: courseIds[course]
+  })));
 
   // --- Previous results: user1 won Gold at Standard last year (level-up warning when choosing Standard) ---
   const lastYear = new Date().getFullYear() - 1;
@@ -264,8 +298,9 @@ export async function seedDemoScenario(input: DemoScenarioInput): Promise<void> 
 
 /** Printed by the seed after the logins. */
 export const DEMO_SUMMARY = [
-  `Every demo account above, plus: manager@, staff@, president@, judge2@, judge3@, judge4@, user3@ ... user10@contest.it / ${DEMO_PASSWORD}`,
-  "Judged event: classes closed with medals, special awards and mentions (awards ceremony ready); Storytelling still open (judge3 has to vote).",
+  `Every demo account above, plus: manager@, staff@, president@, judge2@, judge3@, judge4@, user3@ ... user10@, academy1@ ... academy6@contest.it / ${DEMO_PASSWORD}`,
+  "Judged event: 9 classes closed with medals, 6 special awards and 2 mentions (awards ceremony ready); Storytelling still open (judge3 has to vote).",
+  "Academy: Academy 1 (5/12) and Academy 2 (3/8) linked to the open event.",
   "Open event: enrollment open, three models enrolled, nobody checked in."
 ];
 
