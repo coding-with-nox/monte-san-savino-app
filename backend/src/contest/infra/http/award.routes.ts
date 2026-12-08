@@ -1,5 +1,5 @@
 import { Elysia, t } from "elysia";
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { requireRole } from "../../../identity/infra/http/role.middleware";
 import { tenantMiddleware } from "../../../tenancy/infra/http/tenant.middleware";
 import { requireVisibleSection } from "../../../identity/infra/http/section.middleware";
@@ -8,41 +8,89 @@ import {
   awardBracketsTable,
   awardsTable,
   categoriesTable,
-  judgeAssignmentsTable,
   judgeCompletionsTable,
+  levelsTable,
   modelsTable,
   votesTable
 } from "../persistence/schema";
 import { isOverrideMedalAllowed, latestVotePerJudgeModel, parseAwardIssues, type Bracket } from "../../domain/categoryClosure";
+import { assignedJudgeIds, expectedVoterIds, type JudgeAssignmentRow } from "../../domain/expectedVoters";
 import { DrizzleClosureStore, loadLiveJudgingInput } from "../persistence/categoryClosure";
 import { buildLiveJudging } from "../../domain/liveJudging";
 import { formatModelCode, loadModelCodeFormatSettings } from "./model-code";
 import { isUuid } from "./class-print.routes";
 
-type CountRow = { categoryId: string; count: number };
+/** Progress of one assigned judge in a category. `completed`: explicit completion OR every expected model voted. */
+export type MonitoringJudge = { judgeId: string; name: string; votedModels: number; totalModels: number; completed: boolean };
 
-/** Pure assembly of the monitoring response from per-category aggregate counts. */
+export type MonitoringInput = {
+  /** Every model of the categories (missing ones are filtered out here). */
+  models: { id: string; categoryId: string; ownerId: string; missing: boolean }[];
+  assignments: JudgeAssignmentRow[];
+  /** Owners present in the event (absence register on); null = no filtering. */
+  presentOwnerIds: ReadonlySet<string> | null;
+  /** Distinct (judge, model) votes of the categories. */
+  votes: { judgeId: string; modelId: string }[];
+  completions: { categoryId: string; judgeId: string }[];
+  /** judgeId -> display name (never the email). */
+  judgeNames: ReadonlyMap<string, string>;
+};
+
+/**
+ * Pure assembly of the monitoring response. Expected models of a judge follow the closing rules
+ * (expectedVoterIds: own models and missing/absent owners out, stand-ins included).
+ */
 export function buildMonitoringRows(
-  cats: { id: string; name: string; status: string }[],
-  counts: { models: CountRow[]; judges: CountRow[]; scored: CountRow[]; completions: CountRow[] }
+  cats: { id: string; eventId: string; name: string; status: string; levelName: string | null }[],
+  input: MonitoringInput
 ) {
-  const toMap = (rows: CountRow[]) => new Map(rows.map((r) => [r.categoryId, Number(r.count)]));
-  const models = toMap(counts.models);
-  const judges = toMap(counts.judges);
-  const scored = toMap(counts.scored);
-  const completions = toMap(counts.completions);
+  const votedKeys = new Set(input.votes.map((v) => `${v.judgeId}|${v.modelId}`));
+  const votersByModel = new Map<string, string[]>();
+  for (const v of input.votes) votersByModel.set(v.modelId, [...(votersByModel.get(v.modelId) ?? []), v.judgeId]);
+  const explicitKeys = new Set(input.completions.map((c) => `${c.categoryId}|${c.judgeId}`));
+
   return cats.map((cat) => {
-    const totalModels = models.get(cat.id) ?? 0;
-    const scoredModels = scored.get(cat.id) ?? 0;
+    const ref = { id: cat.id, eventId: cat.eventId };
+    const catModels = input.models.filter((m) => m.categoryId === cat.id && !m.missing);
+    const assigned = assignedJudgeIds(input.assignments, ref);
+    const assignedSet = new Set(assigned);
+    const totalModels = catModels.length;
+    const scoredModels = catModels.filter((m) => (votersByModel.get(m.id) ?? []).some((j) => assignedSet.has(j))).length;
+
+    // Expected models per judge, under the closing rules.
+    const expectedByJudge = new Map<string, string[]>();
+    for (const m of catModels) {
+      if (input.presentOwnerIds !== null && !input.presentOwnerIds.has(m.ownerId)) continue;
+      for (const judgeId of expectedVoterIds(input.assignments, ref, m.ownerId)) {
+        expectedByJudge.set(judgeId, [...(expectedByJudge.get(judgeId) ?? []), m.id]);
+      }
+    }
+
+    const judges: MonitoringJudge[] = assigned
+      .map((judgeId) => {
+        const expected = expectedByJudge.get(judgeId) ?? [];
+        const votedModels = expected.filter((modelId) => votedKeys.has(`${judgeId}|${modelId}`)).length;
+        return {
+          judgeId,
+          name: input.judgeNames.get(judgeId) ?? "Giudice",
+          votedModels,
+          totalModels: expected.length,
+          completed: explicitKeys.has(`${cat.id}|${judgeId}`) || votedModels >= expected.length
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
     return {
       categoryId: cat.id,
       categoryName: cat.name,
+      levelName: cat.levelName,
       status: cat.status,
       totalModels,
       scoredModels,
       percentComplete: totalModels > 0 ? Math.round((scoredModels / totalModels) * 100) : 0,
-      totalJudges: judges.get(cat.id) ?? 0,
-      completedJudges: completions.get(cat.id) ?? 0
+      totalJudges: judges.length,
+      completedJudges: judges.filter((j) => j.completed).length,
+      judges
     };
   });
 }
@@ -382,56 +430,60 @@ const monitoringRoutes = new Elysia({ prefix: "/awards" })
       return { error: "eventId must be a valid uuid" };
     }
     const cats = await tenantDb
-      .select()
+      .select({
+        id: categoriesTable.id,
+        eventId: categoriesTable.eventId,
+        name: categoriesTable.name,
+        status: categoriesTable.status,
+        levelName: levelsTable.name
+      })
       .from(categoriesTable)
+      .leftJoin(levelsTable, eq(levelsTable.id, categoriesTable.levelId))
       .where(eq(categoriesTable.eventId, params.eventId as any));
 
     if (cats.length === 0) return [];
     const catIds = cats.map((c) => c.id);
     const eventId = params.eventId;
+    const store = new DrizzleClosureStore(tenantDb);
 
-    // One aggregate query per metric for the whole event (instead of 4-5 queries per category).
-    const [modelRows, judgeRows, scoredRows, completionRows] = await Promise.all([
+    // Aggregate reads for the whole event: no query per category or per judge.
+    const [models, votes, completions, assignments, presentOwnerIds] = await Promise.all([
       tenantDb
-        .select({ categoryId: modelsTable.categoryId, count: sql<number>`count(*)::int` })
+        .select({ id: modelsTable.id, categoryId: modelsTable.categoryId, ownerId: modelsTable.userId, missing: modelsTable.missing })
         .from(modelsTable)
-        .where(and(inArray(modelsTable.categoryId, catIds as any), eq(modelsTable.missing, false)))
-        .groupBy(modelsTable.categoryId),
-      // Judges assigned to a category: direct assignment + event-wide (category_id IS NULL) ones, DISTINCT judges.
+        .where(inArray(modelsTable.categoryId, catIds as any)),
+      // Distinct (judge, model) votes on the non-missing models of the event.
       tenantDb
-        .select({ categoryId: categoriesTable.id, count: sql<number>`count(distinct ${judgeAssignmentsTable.judgeId})::int` })
-        .from(categoriesTable)
-        .innerJoin(judgeAssignmentsTable, or(
-          eq(judgeAssignmentsTable.categoryId, categoriesTable.id),
-          and(isNull(judgeAssignmentsTable.categoryId), eq(judgeAssignmentsTable.eventId, categoriesTable.eventId))
-        ))
-        .where(eq(categoriesTable.eventId, eventId as any))
-        .groupBy(categoriesTable.id),
-      // Distinct models (not missing) with at least one vote from a judge assigned to that model's category.
-      tenantDb
-        .select({ categoryId: modelsTable.categoryId, count: sql<number>`count(distinct ${votesTable.modelId})::int` })
+        .selectDistinct({ judgeId: votesTable.judgeId, modelId: votesTable.modelId })
         .from(votesTable)
         .innerJoin(modelsTable, eq(modelsTable.id, votesTable.modelId))
-        .innerJoin(categoriesTable, eq(categoriesTable.id, modelsTable.categoryId))
-        .where(and(
-          inArray(modelsTable.categoryId, catIds as any),
-          eq(modelsTable.missing, false),
-          sql`exists (
-            select 1 from ${judgeAssignmentsTable} ja
-            where ja.judge_id = ${votesTable.judgeId}
-              and (ja.category_id = ${modelsTable.categoryId}
-                   or (ja.category_id is null and ja.event_id = ${categoriesTable.eventId}))
-          )`
-        ))
-        .groupBy(modelsTable.categoryId),
+        .where(and(inArray(modelsTable.categoryId, catIds as any), eq(modelsTable.missing, false))),
       tenantDb
-        .select({ categoryId: judgeCompletionsTable.categoryId, count: sql<number>`count(*)::int` })
+        .select({ categoryId: judgeCompletionsTable.categoryId, judgeId: judgeCompletionsTable.judgeId })
         .from(judgeCompletionsTable)
-        .where(inArray(judgeCompletionsTable.categoryId, catIds as any))
-        .groupBy(judgeCompletionsTable.categoryId)
+        .where(inArray(judgeCompletionsTable.categoryId, catIds as any)),
+      store.listEventAssignments(eventId),
+      store.loadPresentOwnerIds(eventId)
     ]);
 
-    return buildMonitoringRows(cats as any, { models: modelRows, judges: judgeRows, scored: scoredRows, completions: completionRows });
+    const judgeIds = [...new Set(assignments.map((a) => a.judgeId))];
+    const judgeUsers = judgeIds.length
+      ? await tenantDb
+        .select({ id: usersTable.id, seqId: usersTable.seqId, firstName: userProfilesTable.firstName, lastName: userProfilesTable.lastName })
+        .from(usersTable)
+        .leftJoin(userProfilesTable, eq(userProfilesTable.userId, usersTable.id))
+        .where(inArray(usersTable.id, judgeIds as any))
+      : [];
+    const judgeNames = new Map((judgeUsers as any[]).map((j) => [j.id as string, judgeDisplayName(j)]));
+
+    return buildMonitoringRows(cats, {
+      models: models as any[],
+      assignments,
+      presentOwnerIds,
+      votes: votes as any[],
+      completions: completions as any[],
+      judgeNames
+    });
   }, {
     params: t.Object({ eventId: t.String() }),
     beforeHandle: requireVisibleSection("dashboard"),
