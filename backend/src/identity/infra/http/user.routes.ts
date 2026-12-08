@@ -1,5 +1,5 @@
 import { Elysia, t } from "elysia";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { requireRole } from "./role.middleware";
 import { usersTable, userProfilesTable } from "../persistence/schema";
 import { getTenantDbFromEnv } from "../../../tenancy/infra/tenantDbFactory";
@@ -48,6 +48,25 @@ export const userRoutes = new Elysia({ prefix: "/users" })
   }, {
     detail: {
       summary: "Profilo utente",
+      tags: ["Users"],
+      security: [{ bearerAuth: [] }]
+    }
+  })
+  // Acknowledges that top awards (Best, Trophies) require physical presence at the ceremony.
+  // Idempotent: the first acknowledgement timestamp is kept.
+  .post("/ceremony-presence-ack", async ({ user, tenantDb, set }) => {
+    if (!user?.id) {
+      set.status = 401;
+      return { error: "Unauthenticated" };
+    }
+    const db = tenantDb ?? getTenantDbFromEnv();
+    await db.update(usersTable)
+      .set({ ceremonyPresenceAckAt: new Date() })
+      .where(and(eq(usersTable.id, user.id as any), isNull(usersTable.ceremonyPresenceAckAt)));
+    return { acknowledged: true };
+  }, {
+    detail: {
+      summary: "Accetta la presenza fisica alla cerimonia (premi Best e Trofei)",
       tags: ["Users"],
       security: [{ bearerAuth: [] }]
     }

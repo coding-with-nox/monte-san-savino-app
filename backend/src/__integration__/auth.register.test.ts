@@ -14,7 +14,7 @@ describe("integration POST /auth/register", () => {
     const res = await postJson(app, "/auth/register", {
       email: "register-test@example.com",
       password: "password123",
-      privacyAccepted: true,
+      privacyAccepted: true, ceremonyPresenceAck: true,
       privacyVersion: "2026-11-26",
     });
     expect(res.status).toBe(200);
@@ -29,7 +29,7 @@ describe("integration POST /auth/register", () => {
     const res = await postJson(app, "/auth/register", {
       email: "short-pw@example.com",
       password: "abc123",
-      privacyAccepted: true,
+      privacyAccepted: true, ceremonyPresenceAck: true,
       privacyVersion: "2026-11-26",
     });
     expect(res.status).toBe(400);
@@ -41,13 +41,13 @@ describe("integration POST /auth/register", () => {
     await postJson(app, "/auth/register", {
       email: "duplicate@example.com",
       password: "password123",
-      privacyAccepted: true,
+      privacyAccepted: true, ceremonyPresenceAck: true,
       privacyVersion: "2026-11-26",
     });
     const res = await postJson(app, "/auth/register", {
       email: "duplicate@example.com",
       password: "password456",
-      privacyAccepted: true,
+      privacyAccepted: true, ceremonyPresenceAck: true,
       privacyVersion: "2026-11-26",
     });
     // Same response shape as a fresh registration: no enumeration of existing accounts.
@@ -74,7 +74,7 @@ describe("integration POST /auth/register", () => {
 
   it("stores when and which privacy notice version was accepted", async () => {
     const res = await postJson(app, "/auth/register", {
-      email: "consent@example.com", password: "password123", privacyAccepted: true, privacyVersion: "2026-11-26"
+      email: "consent@example.com", password: "password123", privacyAccepted: true, ceremonyPresenceAck: true, privacyVersion: "2026-11-26"
     });
     const { id } = await res.json() as { id: string };
     const [row] = await getTestDb().select().from(usersTable).where(eq(usersTable.id, id as any));

@@ -10,6 +10,8 @@ export const usersTable = pgTable("users", {
   /** GDPR accountability: when the user acknowledged the privacy notice, and which version. */
   privacyAcceptedAt: timestamp("privacy_accepted_at", { withTimezone: true }),
   privacyPolicyVersion: text("privacy_policy_version"),
+  /** When the user acknowledged that top awards (Best, Trophies) require physical presence at the ceremony. */
+  ceremonyPresenceAckAt: timestamp("ceremony_presence_ack_at", { withTimezone: true }),
   /** Optional login name (3-30 chars [a-zA-Z0-9._-]); unique case-insensitively. */
   username: text("username"),
   /** Refresh sessions started before this instant are rejected (password reset, SEC-06). */

@@ -15,7 +15,7 @@ const decode = (token: string) => decodeJwt(token) as { sst?: number; iat?: numb
 /** Registers a user, sets its DB role, and logs in through the password endpoint. */
 async function loginAs(role: "user" | "judge") {
   const email = `${role}-session-${crypto.randomUUID()}@example.com`;
-  await request("POST", "/auth/register", undefined, { email, password: PASSWORD, privacyAccepted: true, privacyVersion: "test" });
+  await request("POST", "/auth/register", undefined, { email, password: PASSWORD, privacyAccepted: true, ceremonyPresenceAck: true, privacyVersion: "test" });
   if (role !== "user") await getTestDb().update(usersTable).set({ role }).where(eq(usersTable.email, email));
   const res = await request("POST", "/auth/login", undefined, { email, password: PASSWORD });
   expect(res.status).toBe(200);

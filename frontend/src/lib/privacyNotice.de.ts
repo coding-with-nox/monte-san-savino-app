@@ -18,6 +18,7 @@ export const de: PrivacyNotice = {
         "Stammdaten: Vorname, Nachname, Telefon, Land, Stadt und, falls du sie angibst, Adresse.",
         "Notfallkontakt, falls du ihn angibst: Name und Telefonnummer einer Person, die benachrichtigt werden soll. Bitte informiere diese Person, dass du ihre Daten angegeben hast.",
         "Teilnahme: angemeldete Modelle, Fotos, Kategorien, Mitautoren (Name, Nachname und ggf. E-Mail), Stimmen und Preise.",
+        "Ich nehme zur Kenntnis, dass ich für eine Kandidatur auf die höchsten Preise (Best und Trophäen) persönlich bei der Preisverleihung anwesend sein muss. Wir speichern Datum und Uhrzeit dieser Kenntnisnahme.",
         "Technische Daten: Serverprotokolle (IP-Adresse, Datum und Uhrzeit der Anfragen) für Sicherheit und Betrieb."
       ]
     },

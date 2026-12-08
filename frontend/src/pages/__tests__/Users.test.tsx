@@ -32,7 +32,7 @@ const users = [
   { id: "u2", email: "admin@example.com", role: "admin", isActive: false }
 ];
 
-function setup(list = users) {
+function setup(list: object[] = users) {
   apiMock.mockImplementation(async (path: string, init?: RequestInit) => {
     if (path === "/admin/users" && !init) return list;
     if (path === "/events") return [{ id: "e1", name: "MSS 2026", status: "open" }];
@@ -138,6 +138,21 @@ describe("Users", () => {
     await screen.findByText("mario@example.com");
     expect(screen.getByRole("button", { name: "Excel" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "PDF" })).toBeDisabled();
+  });
+
+  it("searches on the server (debounced) by name, participant ID, username or email", async () => {
+    setup();
+    const user = userEvent.setup();
+    renderWithProviders(<Users language="en" />);
+    await screen.findByText("mario@example.com");
+    await user.type(screen.getByTestId("users-search"), "Mario");
+    await waitFor(() => expect(apiMock.mock.calls.map((c) => c[0])).toContain("/admin/users?q=Mario"));
+  });
+
+  it("shows the name and the participant ID under the email", async () => {
+    setup([{ id: "u1", email: "mario@example.com", role: "user", isActive: true, seqId: 42, firstName: "Mario", lastName: "Rossi" }]);
+    renderWithProviders(<Users language="en" />);
+    expect(await screen.findByText("Mario Rossi · ID 42")).toBeInTheDocument();
   });
 
   describe("error handling", () => {

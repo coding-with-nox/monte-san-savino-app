@@ -50,7 +50,10 @@ import useToast from "../components/useToast";
 import { roleLabel } from "../lib/roles";
 import { ActionButton, TipIconButton } from "../components/ActionButton";
 
-type User = { id: string; email: string; role: string; isActive: boolean };
+type User = {
+  id: string; email: string; role: string; isActive: boolean;
+  seqId?: number | null; username?: string | null; firstName?: string | null; lastName?: string | null;
+};
 type Event = { id: string; name: string; status: string };
 
 type UserProfile = {
@@ -98,6 +101,7 @@ function canManageRole(me: Role | null, target: string): boolean {
 export default function Users({ language }: UsersProps) {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
   const [events, setEvents] = useState<Event[]>([]);
   const [exportEventId, setExportEventId] = useState("");
   const [exportingExcel, setExportingExcel] = useState(false);
@@ -126,8 +130,10 @@ export default function Users({ language }: UsersProps) {
   const [phoneError, setPhoneError] = useState(false);
   const [emergencyPhoneError, setEmergencyPhoneError] = useState(false);
 
-  async function load() {
-    setUsers(await api<User[]>("/admin/users"));
+  // Server-side search (name, surname, participant ID, username, email); empty term lists everyone.
+  async function load(term: string = search) {
+    const q = term.trim();
+    setUsers(await api<User[]>(`/admin/users${q ? `?q=${encodeURIComponent(q)}` : ""}`));
   }
 
   async function loadEvents() {
@@ -140,8 +146,15 @@ export default function Users({ language }: UsersProps) {
     if (openId) void openEditDialog(openId);
   }, []);
 
+  // Debounced: the first load runs at once, later keystrokes wait for a short pause.
   useEffect(() => {
-    load().catch((err) => toast.error(err.message)).finally(() => setLoading(false));
+    const handle = window.setTimeout(() => {
+      load(search).catch((err) => toast.error(err.message)).finally(() => setLoading(false));
+    }, search ? 300 : 0);
+    return () => window.clearTimeout(handle);
+  }, [search]);
+
+  useEffect(() => {
     loadEvents().catch((err) => toast.error(err.message));
   }, []);
 
@@ -385,6 +398,14 @@ export default function Users({ language }: UsersProps) {
             </ActionButton>
           </Stack>
         </Stack>
+        <TextField
+          size="small"
+          label={t(language, "usersSearchLabel")}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          inputProps={{ "data-testid": "users-search" }}
+          fullWidth
+        />
         {loading && <PageSkeleton variant="table" />}
         {!loading && users.length === 0 && (
           <EmptyState title={t(language, "emptyUsersTitle")} />
@@ -403,7 +424,14 @@ export default function Users({ language }: UsersProps) {
             <TableBody>
               {users.map((user) => (
                 <TableRow key={user.id} hover sx={{ cursor: "pointer" }} onClick={() => openEditDialog(user.id)}>
-                  <TableCell><Typography fontWeight={600}>{user.email}</Typography></TableCell>
+                  <TableCell>
+                    <Typography fontWeight={600}>{user.email}</Typography>
+                    {(user.firstName || user.lastName || user.seqId) && (
+                      <Typography variant="body2" color="text.secondary">
+                        {[user.firstName, user.lastName].filter(Boolean).join(" ")}{user.seqId ? ` · ID ${user.seqId}` : ""}
+                      </Typography>
+                    )}
+                  </TableCell>
                   <TableCell><Chip size="small" label={roleLabel(language, user.role)} /></TableCell>
                   <TableCell>
                     <Box onClick={(e) => e.stopPropagation()}>

@@ -32,7 +32,8 @@ import AbsentToggle from "../components/AbsentToggle";
 import useToast from "../components/useToast";
 import SectionCard from "../components/SectionCard";
 import PriceSummary from "../components/PriceSummary";
-import { openHtmlExport } from "../lib/exports";
+import { openHtmlExport, printWithCeremonyAck } from "../lib/exports";
+import { useConfirm } from "../components/ConfirmDialog";
 import { EventPricing, PricingResponse } from "../lib/pricing";
 import { ActionButton, TipIconButton } from "../components/ActionButton";
 
@@ -70,6 +71,7 @@ export default function Enrollments({ language }: EnrollmentsProps) {
   const [models, setModels] = useState<Model[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const toast = useToast();
+  const { confirm, node: confirmNode } = useConfirm(language);
   const [isCreating, setIsCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exportingMine, setExportingMine] = useState(false);
@@ -138,7 +140,10 @@ export default function Enrollments({ language }: EnrollmentsProps) {
   async function printEnrollment(id: string) {
     setPrintingId(id);
     try {
-      await openHtmlExport("/exports/model-card/pdf", { eventId: id });
+      await printWithCeremonyAck(
+        () => openHtmlExport("/exports/model-card/pdf", { eventId: id }),
+        () => confirm(t(language, "ceremonyAckMessage"), { title: t(language, "ceremonyAckTitle"), destructive: false })
+      );
     } catch (err: any) {
       toast.error(err?.message ?? String(err));
     } finally {
@@ -335,6 +340,7 @@ export default function Enrollments({ language }: EnrollmentsProps) {
 
   return (
     <PageContainer maxWidth="lg">
+      {confirmNode}
       {toast.node}
       <Stack spacing={2}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
