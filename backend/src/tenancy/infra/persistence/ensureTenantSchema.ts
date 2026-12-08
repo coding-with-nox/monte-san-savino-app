@@ -536,6 +536,7 @@ export async function ensureTenantSchema() {
         ADD COLUMN IF NOT EXISTS privacy_accepted_at timestamptz,
         ADD COLUMN IF NOT EXISTS privacy_policy_version text;
     `);
+    await pool.query(`ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS ceremony_presence_ack_at timestamptz`);
     // Optional login name, unique case-insensitively (NULLs are not considered duplicates).
     await pool.query(`ALTER TABLE IF EXISTS users ADD COLUMN IF NOT EXISTS username text`);
     // Session revocation (SEC-06): refresh sessions started before it are rejected.

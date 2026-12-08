@@ -95,6 +95,7 @@ describe("Login: registration settings", () => {
     await user.type(screen.getByLabelText(/^city/i), "Arezzo");
     await user.click(screen.getByRole("button", { name: "Next" }));
     await user.click(await screen.findByRole("checkbox", { name: /privacy notice/i }));
+    await user.click(await screen.findByRole("checkbox", { name: /physically present/i }));
     await user.click(screen.getByRole("button", { name: /create account/i }));
 
     expect(await screen.findByText("Registrations are closed")).toBeInTheDocument();

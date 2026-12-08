@@ -9,7 +9,7 @@ import { settingsTable } from "../contest/infra/persistence/schema";
 type TestUser = Awaited<ReturnType<typeof createUser>>;
 
 const app = buildTestApp();
-const REGISTER_BODY = (email: string) => ({ email, password: "password123", privacyAccepted: true, privacyVersion: "2026-11-27" });
+const REGISTER_BODY = (email: string) => ({ email, password: "password123", privacyAccepted: true, ceremonyPresenceAck: true, privacyVersion: "2026-11-27" });
 
 const setSetting = (key: string, value: string) =>
   getTestDb().insert(settingsTable).values({ key, value, updatedAt: new Date() })

@@ -9,7 +9,7 @@ const TEST_PASSWORD = "password123";
 describe("integration POST /auth/login", () => {
   beforeAll(async () => {
     await truncateUsers();
-    await postJson(app, "/auth/register", { email: TEST_EMAIL, password: TEST_PASSWORD, privacyAccepted: true, privacyVersion: "test" });
+    await postJson(app, "/auth/register", { email: TEST_EMAIL, password: TEST_PASSWORD, privacyAccepted: true, ceremonyPresenceAck: true, privacyVersion: "test" });
   });
   afterAll(async () => { await truncateUsers(); });
 
@@ -43,7 +43,7 @@ describe("integration POST /auth/refresh", () => {
   // after this describe's beforeAll, which would delete a user created in a shared beforeAll.
   async function registerAndLogin() {
     await truncateUsers();
-    await postJson(app, "/auth/register", { email: TEST_EMAIL, password: TEST_PASSWORD, privacyAccepted: true, privacyVersion: "test" });
+    await postJson(app, "/auth/register", { email: TEST_EMAIL, password: TEST_PASSWORD, privacyAccepted: true, ceremonyPresenceAck: true, privacyVersion: "test" });
     const loginRes = await postJson(app, "/auth/login", { email: TEST_EMAIL, password: TEST_PASSWORD, privacyAccepted: true, privacyVersion: "test" });
     const loginBody = await loginRes.json() as { refreshToken: string };
     return loginBody.refreshToken;

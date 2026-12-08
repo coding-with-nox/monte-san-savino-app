@@ -1296,7 +1296,9 @@ const userExportRoutes = new Elysia()
         seqId: usersTable.seqId,
         email: usersTable.email,
         firstName: userProfilesTable.firstName,
-        lastName: userProfilesTable.lastName
+        lastName: userProfilesTable.lastName,
+        city: userProfilesTable.city,
+        ceremonyPresenceAckAt: usersTable.ceremonyPresenceAckAt
       })
       .from(usersTable)
       .leftJoin(userProfilesTable, eq(userProfilesTable.userId, usersTable.id))
@@ -1306,6 +1308,11 @@ const userExportRoutes = new Elysia()
     if (!profile) {
       set.status = 404;
       return { error: "User not found" };
+    }
+    // The card is the participant's proof of entry: the ceremony presence acknowledgement comes first.
+    if (!profile.ceremonyPresenceAckAt) {
+      set.status = 409;
+      return { error: "Ceremony presence acknowledgement required", code: "CEREMONY_ACK_REQUIRED" };
     }
 
     // Load models (optionally filtered by event)

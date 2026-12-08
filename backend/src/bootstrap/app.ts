@@ -66,8 +66,9 @@ export function buildApp() {
 
   return new Elysia()
     // Base security headers on every response (incl. errors); handlers may override/extend.
+    // API responses are never cached by browsers: a stale enrollment must not outlive a login/logout.
     .onRequest(({ set }) => {
-      Object.assign(set.headers, SECURITY_HEADERS);
+      Object.assign(set.headers, SECURITY_HEADERS, { "cache-control": "no-store" });
     })
     .use(loggerMiddleware)
     .use(corsOrigin === null ? new Elysia() : cors({

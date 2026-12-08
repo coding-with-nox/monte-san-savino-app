@@ -55,7 +55,7 @@ import Field from "../components/Field";
 import CoauthorsEditor, { Coauthor, coauthorPayload, emptyCoauthor, isCoauthorValid } from "../components/CoauthorsEditor";
 import PriceSummary, { PriceLine } from "../components/PriceSummary";
 import { downloadAuthenticatedFile } from "../lib/download";
-import { openHtmlExport } from "../lib/exports";
+import { openHtmlExport, printWithCeremonyAck } from "../lib/exports";
 import { canSeeFees, EventPricing, formatCents, MemberRole, PricingResponse } from "../lib/pricing";
 import { ActionButton, TipIconButton } from "../components/ActionButton";
 import OwnerField, { Participant, participantLabel, participantName } from "../components/OwnerField";
@@ -157,7 +157,10 @@ export default function Models({ language }: ModelsProps) {
     setPrintingEventId(eventId ?? "all");
 
     try {
-      await openHtmlExport("/exports/model-card/pdf", eventId ? { eventId } : {});
+      await printWithCeremonyAck(
+        () => openHtmlExport("/exports/model-card/pdf", eventId ? { eventId } : {}),
+        () => confirm(t(language, "ceremonyAckMessage"), { title: t(language, "ceremonyAckTitle"), destructive: false })
+      );
     } catch (err: any) {
       toast.error(err?.message ?? String(err));
     } finally {
@@ -190,11 +193,13 @@ export default function Models({ language }: ModelsProps) {
   // Task 06: stampa scheda utente
   async function printScheda() {
     try {
-      const html = await api<string>("/exports/model-card/pdf");
-      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-      const url = window.URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener,noreferrer");
-      window.setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+      await printWithCeremonyAck(async () => {
+        const html = await api<string>("/exports/model-card/pdf");
+        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        const url = window.URL.createObjectURL(blob);
+        window.open(url, "_blank", "noopener,noreferrer");
+        window.setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+      }, () => confirm(t(language, "ceremonyAckMessage"), { title: t(language, "ceremonyAckTitle"), destructive: false }));
     } catch (err: any) {
       toast.error(err?.message ?? String(err));
     }
