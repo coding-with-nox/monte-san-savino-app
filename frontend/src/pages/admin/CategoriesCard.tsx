@@ -32,7 +32,7 @@ import type { AdminData } from "./useAdminData";
 import { ActionButton, TipIconButton } from "../../components/ActionButton";
 
 export default function CategoriesCard({ language, data }: { language: Language; data: AdminData }) {
-  const { events, categories, refresh, eventName } = data;
+  const { events, categories, refresh } = data;
   const { confirm, node: confirmNode } = useConfirm(language);
   const toast = useToast();
   const [categoryForm, setCategoryForm] = useState({ eventId: "", name: "" });
@@ -131,7 +131,7 @@ export default function CategoriesCard({ language, data }: { language: Language;
         <List dense sx={{ mt: 2 }}>
           {categories.map((category) => (
             <ListItem key={category.id} disableGutters>
-              <ListItemText primary={category.name} secondary={eventName(category.eventId)} />
+              <ListItemText primary={category.name} secondary={`${t(language, "adminCategoryRef")}: ${category.seqId}`} />
               <Tooltip title={t(language, "tipCategoryFree")} describeChild>
                 <FormControlLabel
                   sx={{ mr: 1 }}

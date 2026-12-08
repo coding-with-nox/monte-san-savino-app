@@ -42,7 +42,7 @@ describe("print dictionary", () => {
   });
 
   it("interpolates placeholders in a single pass without re-expanding values", () => {
-    expect(pt("en", "pricing.freeEntry", { model: "{name}" })).toBe("Free entry - {name}");
-    expect(pt("it", "pricing.coauthor", { name: "A", surname: "B", role: "R", models: "M" })).toBe("Membro del team A B (R) - M");
+    expect(pt("en", "judgeSheet.instruction", { hours: "{name}" })).toBe("Log in with your email and password: the session stays valid for {name} hours.");
+    expect(pt("it", "judgeSheet.instruction", { hours: "24" })).toBe("Accedi con la tua email e password: la sessione resta valida per 24 ore.");
   });
 });

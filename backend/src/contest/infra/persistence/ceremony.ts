@@ -50,7 +50,7 @@ async function loadEventCatalog(tenantDb: any, eventId: string) {
     categoryId: m.categoryId,
     name: m.name ?? "",
     displayNumber: m.displayNumber ?? null,
-    modelCode: formatModelCode(m.code, m.categorySeqId, m.displayNumber, codeFormat, m.teamCode) || null,
+    modelCode: formatModelCode(m.code, m.categorySeqId, m.displayNumber, codeFormat) || null,
     exhibitor: displayName(m.firstName, m.lastName, m.email)
   }));
 

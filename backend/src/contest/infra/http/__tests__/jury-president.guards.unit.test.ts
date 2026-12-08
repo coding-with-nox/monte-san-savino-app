@@ -2,8 +2,6 @@ import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import { JwtTokenService } from "../../../../identity/infra/tokens/jwtTokenService";
 import { awardRoutes } from "../award.routes";
 import { adminEnrollmentRoutes } from "../enrollment.routes";
-import { renderPricingHtml } from "../export.routes";
-import { computePricing } from "../../../domain/pricing";
 
 const originalSecret = process.env.JWT_SECRET;
 beforeAll(() => { process.env.JWT_SECRET = "unit-test-secret-0123456789abcdef0123"; });
@@ -40,26 +38,5 @@ describe("jury_president guards", () => {
   it("judges still cannot read monitoring or enrollments", async () => {
     expect(await status(awardRoutes, "judge", "GET", `/awards/monitoring/${ID}`)).toBe(403);
     expect(await status(adminEnrollmentRoutes, "judge", "GET", "/admin/enrollments")).toBe(403);
-  });
-});
-
-describe("renderPricingHtml", () => {
-  it("prints the total and escapes user values", () => {
-    const summary = computePricing({
-      baseFeeCents: 2500,
-      models: [{
-        modelId: "m", modelName: "<b>x</b>", modelCode: null, free: false,
-        members: [{ name: "<i>", surname: "N", roleId: null, roleName: "Pittore", priceCents: 1500 }]
-      }]
-    });
-    const html = renderPricingHtml([{ eventName: "<script>", ...summary }]);
-    expect(html).toContain("€ 40,00");
-    expect(html).not.toContain("<script>");
-    expect(html).not.toContain("<b>x</b>");
-    expect(html).not.toContain("<i>");
-  });
-
-  it("is empty without models", () => {
-    expect(renderPricingHtml([])).toBe("");
   });
 });

@@ -87,7 +87,7 @@ export async function loadPricingEntries(db: any, filters: { userId?: string; ev
     group.models.push({
       modelId: r.modelId,
       modelName: r.modelName,
-      modelCode: formatModelCode(r.code, r.categorySeqId, r.displayNumber, codeFormat, r.teamCode) || null,
+      modelCode: formatModelCode(r.code, r.categorySeqId, r.displayNumber, codeFormat) || null,
       free: Boolean(r.free),
       members: coauthors.map((m) => toPricingMember(m, roles))
     });

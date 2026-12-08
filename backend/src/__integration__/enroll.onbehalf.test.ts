@@ -215,12 +215,13 @@ describe("integration enrollment on behalf of another participant", () => {
     expect((await createModel(manager, { userId: "non-uuid" })).status).toBe(422);
   });
 
-  it("assigns model, team code and fee to the owner", async () => {
+  it("assigns model, team display and fee to the owner", async () => {
     const created = await createModel(manager, {
       userId: owner.id, isTeam: true, teamMembers: [member(roleId, "Anna", "Verdi")]
     });
     expect(created.status).toBe(200);
-    expect(created.json.code).toBe(`${owner.seqId}T1`);
+    const teamDisplay = (code: string) => Number(code.split("-")[1]);
+    expect(teamDisplay(created.json.code)).toBeGreaterThanOrEqual(900);
     expect((await modelRow(created.json.id)).userId).toBe(owner.id);
 
     const ownerModels = await request("GET", "/models", owner.token);
@@ -233,9 +234,9 @@ describe("integration enrollment on behalf of another participant", () => {
     expect(ownerPricing.json.entries[0]).toMatchObject({ modelCount: 1, coauthorsTotalCents: 1500 });
     expect((await request("GET", `/pricing/me?eventId=${eventId}`, manager.token)).json.events).toEqual([]);
 
-    // The next team code of the owner keeps counting, whoever creates the model.
+    // The next team display follows the event sequence, whoever creates the model.
     const own = await createModel(owner, { isTeam: true, teamMembers: [member(roleId)] });
-    expect(own.json.code).toBe(`${owner.seqId}T2`);
+    expect(teamDisplay(own.json.code)).toBe(teamDisplay(created.json.code) + 1);
   });
 
   it("applies the 50 models limit of the owner, not of the caller", async () => {

@@ -71,7 +71,7 @@ export const adminModelsRoutes = new Elysia({ prefix: "/admin/models" })
     if (!Array.isArray(result)) return result;
     return result.map((row: any) => {
       const { categorySeqId, ...rest } = row;
-      return { ...rest, code: formatModelCode(row.code, categorySeqId, row.displayNumber, codeFormat, row.teamCode) || null };
+      return { ...rest, code: formatModelCode(row.code, categorySeqId, row.displayNumber, codeFormat) || null };
     });
   }, {
     detail: {

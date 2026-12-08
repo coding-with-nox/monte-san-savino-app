@@ -10,8 +10,6 @@ import { usersTable, userProfilesTable } from "../../../identity/infra/persisten
 import QRCode from "qrcode";
 import { escapeHtml } from "../../../shared/domain/escapeHtml";
 import { isUuid } from "../../../shared/domain/imageUpload";
-import { loadPricingEntries } from "../persistence/pricingRepository";
-import { formatEuro } from "../../domain/pricing";
 
 export const BADGE_HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -19,7 +17,7 @@ export const BADGE_HEADERS = {
   "x-content-type-options": "nosniff"
 } as const;
 
-export function renderBadgeHtml(input: { name: string; city?: string | null; enrollmentId: string; qrDataUrl: string; feeCents?: number }): string {
+export function renderBadgeHtml(input: { name: string; city?: string | null; enrollmentId: string; qrDataUrl: string }): string {
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Badge</title>
 <style>
@@ -36,7 +34,6 @@ export function renderBadgeHtml(input: { name: string; city?: string | null; enr
   <h1>${escapeHtml(input.name)}</h1>
   <p>${escapeHtml(input.city ?? "")}</p>
   <p>ID: ${escapeHtml(input.enrollmentId.slice(0, 8))}</p>
-  ${input.feeCents === undefined ? "" : `<p>Quota: ${escapeHtml(formatEuro(input.feeCents))}</p>`}
   <img src="${escapeHtml(input.qrDataUrl)}" width="100" height="100" />
 </div>
 </body></html>`;
@@ -182,9 +179,7 @@ export const staffCheckinRoutes = new Elysia({ prefix: "/staff" })
 
     const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || profile?.email || "Participant";
 
-    // Operators' badge carries the fee of this enrollment's event (the participant never prints badges).
-    const [fee] = await loadPricingEntries(tenantDb, { userId: enrollment.userId, eventId: enrollment.eventId });
-    const html = renderBadgeHtml({ name, city: profile?.city, enrollmentId: enrollment.id, qrDataUrl, feeCents: fee?.totalCents });
+    const html = renderBadgeHtml({ name, city: profile?.city, enrollmentId: enrollment.id, qrDataUrl });
 
     Object.assign(set.headers, BADGE_HEADERS);
     return html;

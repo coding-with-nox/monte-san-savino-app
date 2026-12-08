@@ -1,3 +1,6 @@
+/** Display numbers from this value upward belong to team models (single models use 1..n). */
+export const TEAM_DISPLAY_START = 900;
+
 /** A display is the showcase holding the models with the same displayNumber within an event. */
 export type DisplayModel = { eventId: string; displayNumber: number | null; categoryStatus: string; currentRank: number | null };
 

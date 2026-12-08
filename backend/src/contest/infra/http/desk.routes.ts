@@ -64,7 +64,7 @@ export const staffDeskRoutes = new Elysia({ prefix: "/staff" })
       rows.filter((r: any) => r.modelId).map((r: any) => [r.modelId as string, {
         id: r.modelId as string,
         name: r.modelName ?? "",
-        code: formatModelCode(r.code, r.categorySeqId, r.displayNumber, codeFormat, r.teamCode),
+        code: formatModelCode(r.code, r.categorySeqId, r.displayNumber, codeFormat),
         categoryName: r.categoryName ?? "",
         displayNumber: (r.displayNumber ?? null) as number | null
       }])

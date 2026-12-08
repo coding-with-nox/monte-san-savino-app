@@ -19,26 +19,25 @@ describe("integration team models (inline coauthors)", () => {
   });
   afterAll(resetDb);
 
-  it("assigns <participant number>T<n> codes, progressive per participant", async () => {
+  it("assigns team models a display number from 900 upward, one per model, in the same M<cat>-<display>-<code> format", async () => {
     const first = await createModel(user.token, { isTeam: true, teamMembers: [member(roleId)] });
     const individual = await createModel(user.token);
     const second = await createModel(user.token, { isTeam: true, teamMembers: [member(roleId)] });
 
     expect(first.status).toBe(200);
-    expect(first.json.code).toBe(`${user.seqId}T1`);
-    expect(individual.json.code).not.toContain("T");
-    expect(second.json.code).toBe(`${user.seqId}T2`);
+    expect(first.json.code).toMatch(/^M\d+-0900-\d+$/);
+    expect(individual.json.code).toMatch(/^M\d+-0001-\d+$/);
+    expect(second.json.code).toMatch(/^M\d+-0901-\d+$/);
 
     const list = await request("GET", "/models", user.token);
     const team = list.json.find((m: any) => m.id === first.json.id);
-    expect(team.teamCode).toBe(`${user.seqId}T1`);
-    expect(team.code).toBe(`${user.seqId}T1`);
+    expect(team.code).toBe(first.json.code);
   });
 
-  it("restarts the progressive for another participant", async () => {
+  it("keeps the display sequence per event, not per participant", async () => {
     const other = await createUser();
     const res = await createModel(other.token, { isTeam: true, teamMembers: [member(roleId)] });
-    expect(res.json.code).toBe(`${other.seqId}T1`);
+    expect(res.json.code).toMatch(/^M\d+-0902-\d+$/);
   });
 
   it("stores coauthors with the role name resolved from roleId", async () => {
@@ -69,12 +68,12 @@ describe("integration team models (inline coauthors)", () => {
 
     await request("PUT", `/models/${id}`, owner.token, { isTeam: true, teamMembers: [member(roleId)] });
     let detail = await request("GET", `/models/${id}`, owner.token);
-    expect(detail.json.model.teamCode).toBe(`${owner.seqId}T1`);
+    expect(detail.json.model.code).toMatch(/^M\d+-09\d\d-\d+$/);
     expect(detail.json.teamMembers).toHaveLength(1);
 
     await request("PUT", `/models/${id}`, owner.token, { isTeam: false });
     detail = await request("GET", `/models/${id}`, owner.token);
-    expect(detail.json.model.teamCode).toBeNull();
+    expect(detail.json.model.code).toMatch(/^M\d+-0002-\d+$/);
     expect(detail.json.teamMembers).toEqual([]);
   });
 });

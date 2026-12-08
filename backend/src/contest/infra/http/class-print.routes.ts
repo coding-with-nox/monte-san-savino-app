@@ -10,6 +10,7 @@ import { categoriesTable, eventsTable, judgeAssignmentsTable, modelsTable } from
 import { userProfilesTable, usersTable } from "../../../identity/infra/persistence/schema";
 import { judgeSessionHoursFromEnv } from "../../../identity/domain/judgeSession";
 import { formatModelCode, loadModelCodeFormatSettings } from "./model-code";
+import { toAsciiText } from "../../../shared/domain/asciiText";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -72,8 +73,8 @@ export function renderExhibitorsHtml(cls: ClassInfo, rows: ExhibitorRow[], lang:
   const tr = rows
     .map((r) => `<tr><td>${escapeHtml(r.exhibitor)}</td><td>${escapeHtml(r.modelName)}</td><td>${escapeHtml(r.code)}</td></tr>`)
     .join("");
-  return page(lang, `${pt(lang, "exhibitors.title")} ${cls.name}`, `<h1>${pt(lang, "exhibitors.heading")}</h1>
-    <p class="sub"><strong>${pt(lang, "label.class")}:</strong> ${escapeHtml(cls.name)}</p>
+  return page(lang, `${pt(lang, "exhibitors.title")} ${toAsciiText(cls.name)}`, `<h1>${pt(lang, "exhibitors.heading")}</h1>
+    <p class="sub"><strong>${pt(lang, "label.class")}:</strong> ${escapeHtml(toAsciiText(cls.name))}</p>
     <table><thead><tr><th>${pt(lang, "col.exhibitor")}</th><th>${pt(lang, "col.model")}</th><th>${pt(lang, "col.code")}</th></tr></thead>
     <tbody>${tr || `<tr><td colspan="3">${pt(lang, "common.noModels")}</td></tr>`}</tbody></table>`);
 }
@@ -82,8 +83,8 @@ export function renderJuryListHtml(cls: ClassInfo, judges: JudgeRow[], lang: Pri
   const tr = judges
     .map((j) => `<tr><td>${escapeHtml(j.name)}</td><td>${escapeHtml(j.email ?? "")}</td></tr>`)
     .join("");
-  return page(lang, `${pt(lang, "jury.title")} ${cls.name}`, `<h1>${pt(lang, "jury.heading")}</h1>
-    <p class="sub"><strong>${pt(lang, "label.class")}:</strong> ${escapeHtml(cls.name)}</p>
+  return page(lang, `${pt(lang, "jury.title")} ${toAsciiText(cls.name)}`, `<h1>${pt(lang, "jury.heading")}</h1>
+    <p class="sub"><strong>${pt(lang, "label.class")}:</strong> ${escapeHtml(toAsciiText(cls.name))}</p>
     <table><thead><tr><th>${pt(lang, "col.judge")}</th><th>${pt(lang, "col.email")}</th></tr></thead>
     <tbody>${tr || `<tr><td colspan="2">${pt(lang, "common.noJudge")}</td></tr>`}</tbody></table>`);
 }
@@ -94,11 +95,11 @@ export function renderJuryQrHtml(cls: ClassInfo, judgeUrl: string, judges: JuryQ
     .map((j) => `<div class="qr">
       <img alt="${escapeHtml(judgeUrl)}" src="${escapeHtml(j.qrDataUrl)}" width="200" height="200"/>
       <h2>${escapeHtml(j.name)}</h2>
-      <p>${escapeHtml(cls.name)}</p>
+      <p>${escapeHtml(toAsciiText(cls.name))}</p>
     </div>`)
     .join("");
-  return page(lang, `${pt(lang, "juryQr.title")} ${cls.name}`, `<h1>${pt(lang, "juryQr.heading")}</h1>
-    <p class="sub"><strong>${pt(lang, "label.class")}:</strong> ${escapeHtml(cls.name)}</p>
+  return page(lang, `${pt(lang, "juryQr.title")} ${toAsciiText(cls.name)}`, `<h1>${pt(lang, "juryQr.heading")}</h1>
+    <p class="sub"><strong>${pt(lang, "label.class")}:</strong> ${escapeHtml(toAsciiText(cls.name))}</p>
     ${cards || `<p>${pt(lang, "common.noJudge")}</p>`}`);
 }
 
@@ -241,7 +242,7 @@ export const classPrintRoutes = new Elysia()
       .map((r) => ({
         exhibitor: displayName(r.firstName, r.lastName, r.email),
         modelName: r.modelName ?? "",
-        code: formatModelCode(r.code, (cls as any).seqId, r.displayNumber, fmt, r.teamCode)
+        code: formatModelCode(r.code, (cls as any).seqId, r.displayNumber, fmt)
       }))
       .sort((a, b) => a.exhibitor.localeCompare(b.exhibitor) || a.modelName.localeCompare(b.modelName));
     Object.assign(set.headers, PRINT_HTML_HEADERS);

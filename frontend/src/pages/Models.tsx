@@ -935,7 +935,7 @@ export default function Models({ language }: ModelsProps) {
                           <Chip
                             size="small"
                             variant="outlined"
-                            label={model.teamCode || model.code || "-"}
+                            label={model.code || "-"}
                             sx={{ "& .MuiChip-label": { fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" } }}
                           />
                         </TableCell>
