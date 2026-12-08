@@ -96,8 +96,6 @@ const ALLOWED_UPLOAD_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/web
 export default function Models({ language }: ModelsProps) {
   const [models, setModels] = useState<Model[]>([]);
   const [loading, setLoading] = useState(true);
-  // Pre-existing gap: enrollModel() sets this flag but nothing reads it yet.
-  const [, setEnrollingId] = useState<string | null>(null);
   const { confirm, node: confirmNode } = useConfirm(language);
   const role = getRole();
   const isManager = role ? roleAtLeast(role, "manager") : false;
@@ -153,21 +151,6 @@ export default function Models({ language }: ModelsProps) {
     ]);
     setEnrollments(Array.isArray(rows) ? rows : []);
     setEventPricing(fees?.events ?? []);
-  }
-
-  async function enrollModel(model: Model) {
-    const eventId = categories.find((c) => c.id === model.categoryId)?.eventId;
-    if (!eventId) return;
-    setEnrollingId(model.id);
-    try {
-      await api(`/events/${eventId}/enroll`, { method: "POST", body: JSON.stringify({ modelId: model.id }) });
-      await loadEnrollmentState();
-      toast.success(t(language, "enrollmentsSubmitted"));
-    } catch (err: any) {
-      toast.error(err?.code === "REGISTRATION_CLOSED" ? t(language, "registrationClosed") : (err?.message ?? String(err)));
-    } finally {
-      setEnrollingId(null);
-    }
   }
 
   async function printEnrollment(eventId?: string) {
