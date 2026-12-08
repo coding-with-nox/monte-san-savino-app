@@ -616,6 +616,42 @@ export async function ensureTenantSchema() {
       )
     `);
 
+    // Academy courses (public registration) and the contest pre-enrollment of their participants.
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS academy_courses (
+        id uuid PRIMARY KEY,
+        name text NOT NULL,
+        description text,
+        start_date text,
+        end_date text,
+        location text,
+        max_seats integer NOT NULL,
+        event_id uuid,
+        active boolean NOT NULL DEFAULT true,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS course_registrations (
+        id uuid PRIMARY KEY,
+        course_id uuid NOT NULL,
+        user_id uuid NOT NULL,
+        phone text,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )
+    `);
+    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS ux_course_registrations_course_user ON course_registrations (course_id, user_id)`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS ix_course_registrations_course_id ON course_registrations (course_id)`);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS academy_participants (
+        user_id uuid NOT NULL,
+        event_id uuid NOT NULL,
+        course_id uuid NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )
+    `);
+    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS ux_academy_participants_user_event ON academy_participants (user_id, event_id)`);
+
     await backfillModelRegistrations(pool);
     await ensureRegistrationsUniqueIndex(pool);
 

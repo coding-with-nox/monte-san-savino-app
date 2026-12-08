@@ -17,10 +17,14 @@ export default function PriceSummary({ language, pricing }: { language: Language
   return (
     <Box data-testid="price-summary">
       <Stack spacing={0.75}>
-        <PriceLine
-          label={`${t(language, "priceBaseFee")} (${t(language, "pricePaidModels")}: ${pricing.paidModelCount})`}
-          value={formatCents(pricing.baseFeeCents, language)}
-        />
+        {pricing.academy ? (
+          <PriceLine label={t(language, "academyFreeBaseFee")} value={formatCents(0, language)} />
+        ) : (
+          <PriceLine
+            label={`${t(language, "priceBaseFee")} (${t(language, "pricePaidModels")}: ${pricing.paidModelCount})`}
+            value={formatCents(pricing.baseFeeCents, language)}
+          />
+        )}
         {pricing.coauthorLines.map((line, i) => (
           <PriceLine
             key={`${line.modelId}-${i}`}

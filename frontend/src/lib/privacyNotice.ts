@@ -119,6 +119,7 @@ const en: PrivacyNotice = {
         "Running your account, enrollments, judging and awards: necessary to let you take part (art. 6.1.b GDPR).",
         "Calling your emergency contact during the event: legitimate interest in people's safety (art. 6.1.f).",
         "Meeting administrative and tax obligations for entry fees (art. 6.1.c).",
+        "Academy courses: course registration, account creation if none exists and pre-enrollment in the linked contest (free base fee). Necessary to register (art. 6.1.b).",
         "Showing your country and social links on the public profile: only if you turn the public profile on, that is with your consent, which you can withdraw at any time in your Profile (art. 6.1.a).",
         "[TODO: publication of results, winners' names and model photos on the event website or social media, and its legal basis]"
       ]

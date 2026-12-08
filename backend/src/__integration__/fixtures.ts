@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { JwtTokenService } from "../identity/infra/tokens/jwtTokenService";
 import { usersTable, userProfilesTable } from "../identity/infra/persistence/schema";
 import {
+  academyCoursesTable, academyParticipantsTable, courseRegistrationsTable,
   categoriesTable, eventCampaignsTable, eventsTable, judgeAssignmentsTable, judgeCompletionsTable, levelsTable,
   memberRolesTable, modelImagesTable, modelsTable, modelTeamMembersTable, previousResultsTable, registrationsTable,
   settingsTable, votesTable
@@ -14,6 +15,7 @@ import type { Role } from "../identity/domain/Role";
 export const app: Handler = buildTestApp();
 
 const TABLES = [
+  academyParticipantsTable, courseRegistrationsTable, academyCoursesTable,
   votesTable, judgeCompletionsTable, judgeAssignmentsTable, modelTeamMembersTable, modelImagesTable,
   registrationsTable, modelsTable, categoriesTable, eventCampaignsTable, eventsTable, levelsTable,
   memberRolesTable, previousResultsTable, settingsTable, userProfilesTable, usersTable

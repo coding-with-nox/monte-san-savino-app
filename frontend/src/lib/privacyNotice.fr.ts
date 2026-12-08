@@ -28,6 +28,7 @@ export const fr: PrivacyNotice = {
         "Gérer votre compte, vos inscriptions, le jury et les prix : nécessaire pour vous permettre de participer (art. 6.1.b du RGPD).",
         "Contacter le contact d'urgence pendant l'événement : intérêt légitime à la sécurité des personnes (art. 6.1.f).",
         "Respecter les obligations administratives et fiscales liées aux frais d'inscription (art. 6.1.c).",
+        "Cours Academy : inscription au cours, création du compte s'il n'existe pas et pré-inscription au concours lié (frais de base gratuits). Nécessaire pour s'inscrire (art. 6.1.b).",
         "Afficher votre pays et vos réseaux sociaux sur le profil public : uniquement si vous activez le profil public, c'est-à-dire avec votre consentement, que vous pouvez retirer à tout moment depuis le Profil (art. 6.1.a).",
         "[TODO : publication des résultats, noms des lauréats et photos des modèles sur le site ou les réseaux sociaux de l'événement, et base juridique correspondante]"
       ]

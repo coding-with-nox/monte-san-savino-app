@@ -31,6 +31,8 @@ export type EventPricing = {
   totalCents: number;
   modelCount: number;
   paidModelCount: number;
+  /** Participant pre-enrolled through an academy course: the base fee is waived. */
+  academy?: boolean;
   coauthorLines: CoauthorLine[];
   freeModels: { modelId: string; modelName?: string | null; modelCode?: string | null }[];
 };
