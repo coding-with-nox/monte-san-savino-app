@@ -43,7 +43,9 @@ export default function JudgeMonitoring({ language, events, eventId, onEventChan
   useEffect(() => { void load(eventId); }, [load, eventId, refreshKey]);
 
   const isAllVoted = (cat: MonitoringRow) => cat.totalJudges > 0 && cat.completedJudges >= cat.totalJudges;
-  const visibleRows = onlyIncomplete ? rows.filter((cat) => !isAllVoted(cat)) : rows;
+  // Classes without models have nothing to judge: they would only read "all judges voted".
+  const judgedRows = rows.filter((cat) => cat.totalModels > 0);
+  const visibleRows = onlyIncomplete ? judgedRows.filter((cat) => !isAllVoted(cat)) : judgedRows;
 
   return (
     <Stack spacing={2}>
