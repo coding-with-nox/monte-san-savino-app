@@ -27,6 +27,7 @@ export const de: PrivacyNotice = {
         "Verwaltung deines Kontos, der Anmeldungen, der Bewertung und der Preise: erforderlich, damit du teilnehmen kannst (Art. 6 Abs. 1 lit. b DSGVO).",
         "Kontaktaufnahme mit dem Notfallkontakt während der Veranstaltung: berechtigtes Interesse an der Sicherheit von Personen (Art. 6 Abs. 1 lit. f DSGVO).",
         "Erfüllung verwaltungs- und steuerrechtlicher Pflichten im Zusammenhang mit den Anmeldegebühren (Art. 6 Abs. 1 lit. c DSGVO).",
+        "Academy-Kurse: Kursanmeldung, Erstellung des Kontos, falls keines existiert, und Vorab-Anmeldung zum verknüpften Wettbewerb (kostenlose Grundgebühr). Notwendig für die Anmeldung (Art. 6 Abs. 1 lit. b DSGVO).",
         "Anzeige von Land und Social-Media-Links im öffentlichen Profil: nur wenn du das öffentliche Profil aktivierst, also mit deiner Einwilligung, die du jederzeit im Profil widerrufen kannst (Art. 6 Abs. 1 lit. a DSGVO).",
         "[TODO: Veröffentlichung von Ergebnissen, Namen der Preisträger und Fotos der Modelle auf der Website oder in den sozialen Medien der Veranstaltung sowie deren Rechtsgrundlage]"
       ]

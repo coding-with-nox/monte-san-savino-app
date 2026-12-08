@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import {
-  categoriesTable, eventsTable, memberRolesTable, modelsTable, modelTeamMembersTable, settingsTable, teamMatesTable
+  academyParticipantsTable, categoriesTable, eventsTable, memberRolesTable, modelsTable, modelTeamMembersTable, settingsTable, teamMatesTable
 } from "./schema";
 import { userProfilesTable, usersTable } from "../../../identity/infra/persistence/schema";
 import { formatModelCode, loadModelCodeFormatSettings } from "../http/model-code";
@@ -77,6 +77,10 @@ export async function loadPricingEntries(db: any, filters: { userId?: string; ev
     .limit(1);
   const baseFeeCents = parseBaseFeeCents(feeRow?.value);
   const codeFormat = await loadModelCodeFormatSettings(db);
+  const academyRows: { userId: string; eventId: string }[] = await db
+    .select({ userId: academyParticipantsTable.userId, eventId: academyParticipantsTable.eventId })
+    .from(academyParticipantsTable);
+  const academyKeys = new Set(academyRows.map((r) => `${r.userId}:${r.eventId}`));
 
   const groups = new Map<string, { head: any; models: PricingModel[] }>();
   for (const r of rows) {
@@ -94,15 +98,19 @@ export async function loadPricingEntries(db: any, filters: { userId?: string; ev
     groups.set(key, group);
   }
 
-  return [...groups.values()].map(({ head, models }) => ({
-    userId: head.userId as string,
-    participantNumber: (head.participantNumber ?? null) as number | null,
-    name: ([head.firstName, head.lastName].filter(Boolean).join(" ").trim() || head.email || "") as string,
-    email: (head.email ?? "") as string,
-    eventId: head.eventId as string,
-    eventName: (head.eventName ?? "") as string,
-    ...computePricing({ baseFeeCents, models })
-  }));
+  return [...groups.values()].map(({ head, models }) => {
+    const academy = academyKeys.has(`${head.userId}:${head.eventId}`);
+    return {
+      userId: head.userId as string,
+      participantNumber: (head.participantNumber ?? null) as number | null,
+      name: ([head.firstName, head.lastName].filter(Boolean).join(" ").trim() || head.email || "") as string,
+      email: (head.email ?? "") as string,
+      eventId: head.eventId as string,
+      eventName: (head.eventName ?? "") as string,
+      academy,
+      ...computePricing({ baseFeeCents, models, academy })
+    };
+  });
 }
 
 export type PricingEntry = Awaited<ReturnType<typeof loadPricingEntries>>[number];

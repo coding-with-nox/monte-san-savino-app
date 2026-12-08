@@ -57,8 +57,9 @@ export function parseBaseFeeCents(value: string | null | undefined): number {
  * One participant, one event: a single base fee (only if at least one model is paid) plus one
  * line per distinct coauthor across all paid models (a coauthor on several models pays once,
  * at the highest of their role prices). Free models cost nothing, coauthors included.
+ * Academy participants (pre-enrolled through an academy course) pay no base fee; coauthors still pay.
  */
-export function computePricing(input: { baseFeeCents: number; models: PricingModel[] }): PricingSummary {
+export function computePricing(input: { baseFeeCents: number; models: PricingModel[]; academy?: boolean }): PricingSummary {
   const paid = input.models.filter((m) => !m.free);
   const byPerson = new Map<string, CoauthorLine>();
   for (const m of paid) {
@@ -79,7 +80,7 @@ export function computePricing(input: { baseFeeCents: number; models: PricingMod
     }
   }
   const coauthorLines = [...byPerson.values()];
-  const baseFeeCents = paid.length ? input.baseFeeCents : 0;
+  const baseFeeCents = paid.length && !input.academy ? input.baseFeeCents : 0;
   const coauthorsTotalCents = coauthorLines.reduce((sum, line) => sum + line.priceCents, 0);
   return {
     currency: CURRENCY,

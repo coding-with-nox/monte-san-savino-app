@@ -52,7 +52,7 @@ function buildTokenResponse(accessToken: string, refreshToken: string, expiresIn
   };
 }
 
-function remoteIpOf(request: Request, server: any): string | undefined {
+export function remoteIpOf(request: Request, server: any): string | undefined {
   return clientIp({ "x-forwarded-for": request.headers.get("x-forwarded-for") ?? undefined }, server?.requestIP?.(request)?.address);
 }
 

@@ -96,6 +96,8 @@ const ALLOWED_UPLOAD_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/web
 export default function Models({ language }: ModelsProps) {
   const [models, setModels] = useState<Model[]>([]);
   const [loading, setLoading] = useState(true);
+  // Pre-existing gap: enrollModel() sets this flag but nothing reads it yet.
+  const [, setEnrollingId] = useState<string | null>(null);
   const { confirm, node: confirmNode } = useConfirm(language);
   const role = getRole();
   const isManager = role ? roleAtLeast(role, "manager") : false;

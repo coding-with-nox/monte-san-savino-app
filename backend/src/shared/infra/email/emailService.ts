@@ -37,6 +37,69 @@ const PASSWORD_RESET_LINK_TEXT: Record<PasswordResetLinkLang, { subject: string;
   }
 };
 
+export type AcademyMailLang = PasswordResetLinkLang;
+
+const ACADEMY_MAIL_TEXT: Record<AcademyMailLang, {
+  subject: string; intro: string; details: string; setPassword: string; setPasswordHint: string;
+  preEnrolled: string; loginHint: string; freeFee: string; ignore: string;
+}> = {
+  it: {
+    subject: "Iscrizione al corso Academy confermata - Miniatures Contest",
+    intro: "La tua iscrizione al corso {course} è confermata.",
+    details: "Date",
+    setPassword: "Imposta la password",
+    setPasswordHint: "Abbiamo creato per te un account. Usa il link qui sotto per scegliere la password (valido per 60 minuti):",
+    preEnrolled: "Sei stato iscritto automaticamente al contest collegato al corso ({event}). L'iscrizione è gratuita per la quota base: paghi solo i costi dei coautori eventualmente previsti.",
+    loginHint: "Puoi accedere all'app con il tuo account esistente.",
+    freeFee: "Quota base gratuita",
+    ignore: "Se non ti sei iscritto tu, contattaci."
+  },
+  en: {
+    subject: "Academy course registration confirmed - Miniatures Contest",
+    intro: "Your registration for the course {course} is confirmed.",
+    details: "Dates",
+    setPassword: "Set your password",
+    setPasswordHint: "We created an account for you. Use the link below to choose your password (valid for 60 minutes):",
+    preEnrolled: "You have been automatically pre-enrolled in the contest linked to the course ({event}). Enrollment has no base fee: you only pay any coauthor fees.",
+    loginHint: "You can sign in with your existing account.",
+    freeFee: "Free base fee",
+    ignore: "If you did not register, please contact us."
+  },
+  es: {
+    subject: "Inscripción al curso Academy confirmada - Miniatures Contest",
+    intro: "Tu inscripción al curso {course} está confirmada.",
+    details: "Fechas",
+    setPassword: "Establece la contraseña",
+    setPasswordHint: "Hemos creado una cuenta para ti. Usa el enlace de abajo para elegir la contraseña (válido durante 60 minutos):",
+    preEnrolled: "Has sido inscrito automáticamente en el concurso vinculado al curso ({event}). La inscripción no tiene cuota base: solo pagas las tasas de coautores, si las hubiera.",
+    loginHint: "Puedes acceder con tu cuenta existente.",
+    freeFee: "Cuota base gratuita",
+    ignore: "Si no te has inscrito tú, contáctanos."
+  },
+  fr: {
+    subject: "Inscription au cours Academy confirmée - Miniatures Contest",
+    intro: "Votre inscription au cours {course} est confirmée.",
+    details: "Dates",
+    setPassword: "Définissez votre mot de passe",
+    setPasswordHint: "Nous avons créé un compte pour vous. Utilisez le lien ci-dessous pour choisir votre mot de passe (valable 60 minutes) :",
+    preEnrolled: "Vous êtes automatiquement pré-inscrit au concours lié au cours ({event}). L'inscription ne comprend pas de frais de base : seuls les frais des co-auteurs éventuels sont dus.",
+    loginHint: "Vous pouvez vous connecter avec votre compte existant.",
+    freeFee: "Frais de base gratuits",
+    ignore: "Si vous ne vous êtes pas inscrit, contactez-nous."
+  },
+  de: {
+    subject: "Academy-Kursanmeldung bestätigt - Miniatures Contest",
+    intro: "Deine Anmeldung zum Kurs {course} ist bestätigt.",
+    details: "Termine",
+    setPassword: "Passwort festlegen",
+    setPasswordHint: "Wir haben ein Konto für dich angelegt. Über den Link unten kannst du dein Passwort festlegen (60 Minuten gültig):",
+    preEnrolled: "Du wurdest automatisch zum mit dem Kurs verknüpften Wettbewerb ({event}) angemeldet. Für die Anmeldung fällt keine Grundgebühr an: du zahlst nur eventuelle Gebühren für Mitautoren.",
+    loginHint: "Du kannst dich mit deinem bestehenden Konto anmelden.",
+    freeFee: "Grundgebühr kostenlos",
+    ignore: "Wenn du dich nicht angemeldet hast, kontaktiere uns bitte."
+  }
+};
+
 export class EmailService {
   /** Null when RESEND_API_KEY is not set: Resend throws on an empty key, so the client is built only when configured. */
   private resend: Resend | null;
@@ -111,6 +174,54 @@ export class EmailService {
       return true;
     } catch (err) {
       logger.error({ err }, "Failed to send password reset link email");
+      return false;
+    }
+  }
+
+  /** Academy course confirmation. `link` (set-password) only for accounts created by the registration. */
+  async sendAcademyRegistrationConfirmation(params: {
+    to: string;
+    lang?: AcademyMailLang;
+    courseName: string;
+    dates: string;
+    location: string | null;
+    eventName: string | null;
+    link: string | null;
+  }): Promise<boolean> {
+    if (!this.resend) {
+      logger.warn("Academy registration email not sent: RESEND_API_KEY is not set");
+      return false;
+    }
+    const text = ACADEMY_MAIL_TEXT[params.lang ?? "it"];
+    // Translated text is trusted, values are escaped once (after substitution).
+    const fill = (s: string, vars: { course?: string; event?: string }) =>
+      escapeHtml(s.replace("{course}", vars.course ?? "").replace("{event}", vars.event ?? ""));
+    const details = [params.dates, params.location].filter(Boolean).map((x) => escapeHtml(x as string)).join(" · ");
+    const link = params.link ? escapeHtml(params.link) : null;
+    try {
+      await this.resend.emails.send({
+        from: this.fromEmail,
+        to: params.to,
+        subject: text.subject,
+        html: `
+          <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+            <p>${fill(text.intro, { course: params.courseName })}</p>
+            ${details ? `<p><strong>${escapeHtml(text.details)}:</strong> ${details}</p>` : ""}
+            ${params.eventName ? `<p>${fill(text.preEnrolled, { event: params.eventName })}</p>` : ""}
+            <p><strong>${escapeHtml(text.freeFee)}</strong></p>
+            ${link
+              ? `<p>${escapeHtml(text.setPasswordHint)}</p><p style="text-align: center;"><a href="${link}" style="display: inline-block; padding: 12px 20px; border-radius: 6px; background: #1f2937; color: #fff; text-decoration: none;">${escapeHtml(text.setPassword)}</a></p><p style="word-break: break-all; font-size: 0.85em;">${link}</p>`
+              : `<p>${escapeHtml(text.loginHint)}</p>`}
+            <p style="color: #888; font-size: 0.85em;">${escapeHtml(text.ignore)}</p>
+            <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;" />
+            <p style="color: #888; font-size: 0.85em;">Miniatures Contest</p>
+          </div>
+        `
+      });
+      logger.info("Academy registration email sent");
+      return true;
+    } catch (err) {
+      logger.error({ err }, "Failed to send academy registration email");
       return false;
     }
   }

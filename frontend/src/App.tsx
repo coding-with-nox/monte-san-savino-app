@@ -32,6 +32,7 @@ import LogoutIcon from "@mui/icons-material/Logout";
 import PersonIcon from "@mui/icons-material/Person";
 import HomeIcon from "@mui/icons-material/Home";
 import EventIcon from "@mui/icons-material/Event";
+import SchoolIcon from "@mui/icons-material/School";
 import GavelIcon from "@mui/icons-material/Gavel";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import BarChartIcon from "@mui/icons-material/BarChart";
@@ -55,6 +56,7 @@ const StaffCheckin = lazy(() => import("./pages/StaffCheckin"));
 const Models = lazy(() => import("./pages/Models"));
 const Teams = lazy(() => import("./pages/Teams"));
 const PublicEvents = lazy(() => import("./pages/PublicEvents"));
+const PublicCourses = lazy(() => import("./pages/PublicCourses"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Users = lazy(() => import("./pages/Users"));
 const Labels = lazy(() => import("./pages/Labels"));
@@ -237,6 +239,7 @@ export default function App() {
     { label: t(language, "navModels"), path: "/models", minRole: "user" as Role, section: "models", icon: <ViewInArIcon /> },
     { label: t(language, "navEnrollments"), path: "/enrollments", minRole: "manager" as Role, section: "enrollments", icon: <AssignmentIcon /> },
     { label: t(language, "navPublicEvents"), path: "/public-events", minRole: null, section: null, icon: <EventIcon /> },
+    { label: t(language, "navCourses"), path: "/courses", minRole: null, section: null, icon: <SchoolIcon /> },
     { label: t(language, "navSocials"), path: "/socials", minRole: null, section: null, icon: <ShareIcon /> },
     { label: t(language, "navCheckin"), path: "/staff-checkin", minRole: "staff" as Role, section: "checkin", icon: <HowToRegIcon /> },
     { label: t(language, "navJudge"), path: "/judge", minRole: "judge" as Role, section: "judge", icon: <GavelIcon /> },
@@ -432,6 +435,7 @@ export default function App() {
             <Route path="/staff-checkin" element={<Protected><RequireRole min="staff">{guard("checkin", <StaffCheckin language={language} />)}</RequireRole></Protected>} />
             <Route path="/teams" element={<Protected><Teams language={language} /></Protected>} />
             <Route path="/public-events" element={<PublicEvents language={language} />} />
+            <Route path="/courses" element={<PublicCourses language={language} />} />
             <Route path="/socials" element={<Socials language={language} />} />
             <Route path="/reset-password" element={<ResetPassword language={language} />} />
             <Route path="/judge" element={<Protected><RequireRole min="judge">{guard("judge", <Judge language={language} />)}</RequireRole></Protected>} />

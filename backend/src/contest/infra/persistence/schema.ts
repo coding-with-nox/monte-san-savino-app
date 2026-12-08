@@ -282,3 +282,39 @@ export const previousResultsTable = pgTable("previous_results", {
   year: integer("year"),
   importedAt: timestamp("imported_at").defaultNow().notNull()
 });
+
+/** Academy painting courses (public registration, no login). */
+export const academyCoursesTable = pgTable("academy_courses", {
+  id: uuid("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  startDate: text("start_date"),
+  endDate: text("end_date"),
+  location: text("location"),
+  maxSeats: integer("max_seats").notNull(),
+  /** Contest event the course grants free access to (base fee waived). */
+  eventId: uuid("event_id"),
+  active: boolean("active").default(true).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+});
+
+export const courseRegistrationsTable = pgTable("course_registrations", {
+  id: uuid("id").primaryKey(),
+  courseId: uuid("course_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  phone: text("phone"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+}, (t) => ({
+  uxCourseUser: uniqueIndex("ux_course_registrations_course_user").on(t.courseId, t.userId),
+  byCourse: index("ix_course_registrations_course_id").on(t.courseId)
+}));
+
+/** Users pre-enrolled in a contest through an academy course: their base fee is waived there. */
+export const academyParticipantsTable = pgTable("academy_participants", {
+  userId: uuid("user_id").notNull(),
+  eventId: uuid("event_id").notNull(),
+  courseId: uuid("course_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+}, (t) => ({
+  uxUserEvent: uniqueIndex("ux_academy_participants_user_event").on(t.userId, t.eventId)
+}));

@@ -3,6 +3,7 @@ import { usersTable, userProfilesTable } from "../identity/infra/persistence/sch
 import {
   awardBracketsTable, categoriesTable, eventCampaignsTable, honorAssignmentsTable, honorsTable, judgeAssignmentsTable,
   memberRolesTable, modelTeamMembersTable, modelsTable, modificationRequestsTable, paymentsTable, previousResultsTable,
+  academyCoursesTable, academyParticipantsTable, courseRegistrationsTable,
   registrationsTable, specialMentionsTable, sponsorsTable, votesTable
 } from "../contest/infra/persistence/schema";
 import { closeCategory } from "../contest/infra/persistence/categoryClosure";
@@ -237,6 +238,21 @@ export async function seedDemoScenario(input: DemoScenarioInput): Promise<void> 
     { id: crypto.randomUUID(), eventId: input.judgedEventId, name: "Basette & Co.", tier: "bronze" },
     { id: crypto.randomUUID(), eventId: input.openEventId, name: "Colori Arezzo", tier: "silver" }
   ]);
+
+  // --- Academy courses linked to the open event, with one registration (user2 pre-enrolled, base fee waived) ---
+  const courseIds = [crypto.randomUUID(), crypto.randomUUID()];
+  await db.insert(academyCoursesTable).values([
+    { id: courseIds[0], name: "Academy 1", description: "Corso di pittura base", startDate: isoDay(20), endDate: isoDay(21),
+      location: "Monte San Savino", maxSeats: 12, eventId: input.openEventId, active: true },
+    { id: courseIds[1], name: "Academy 2", description: "Corso di pittura avanzata", startDate: isoDay(45), endDate: isoDay(46),
+      location: "Monte San Savino", maxSeats: 8, eventId: input.openEventId, active: true }
+  ]);
+  await db.insert(courseRegistrationsTable).values({ id: crypto.randomUUID(), courseId: courseIds[0], userId: input.user2Id, phone: "+39 333 0000000" });
+  await db.insert(registrationsTable).values({
+    id: crypto.randomUUID(), userId: input.user2Id, eventId: input.openEventId, modelId: null, categoryId: null,
+    status: "accepted", checkedIn: false
+  });
+  await db.insert(academyParticipantsTable).values({ userId: input.user2Id, eventId: input.openEventId, courseId: courseIds[0] });
 
   // --- Previous results: user1 won Gold at Standard last year (level-up warning when choosing Standard) ---
   const lastYear = new Date().getFullYear() - 1;
