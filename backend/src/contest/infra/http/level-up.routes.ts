@@ -80,7 +80,7 @@ export async function loadLevelUpParticipants(tenantDb: any, eventId: string): P
       .filter((m) => m.userId === user.id)
       .map((m) => ({
         name: m.name as string,
-        code: formatModelCode(m.code, m.categorySeqId, m.displayNumber, codeFormat, m.teamCode),
+        code: formatModelCode(m.code, m.categorySeqId, m.displayNumber, codeFormat),
         categoryName: m.categoryName as string
       }));
     participants.push({

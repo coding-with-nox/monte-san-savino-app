@@ -1,5 +1,5 @@
 import { Elysia, t } from "elysia";
-import { and, desc, eq, ilike, inArray, isNotNull } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, isNotNull, lt } from "drizzle-orm";
 import { requireRole } from "../../../identity/infra/http/role.middleware";
 import { tenantMiddleware } from "../../../tenancy/infra/http/tenant.middleware";
 import { hasPermission, permissionDenied } from "../../../identity/infra/http/permission.middleware";
@@ -10,7 +10,7 @@ import { findOwnerLevelLock } from "../persistence/levelLock";
 import type { LevelLock } from "../../domain/levelUp";
 import { formatModelCode, loadModelCodeFormatSettings } from "./model-code";
 import { isAllowedImageUrl, allowedImageBase } from "../../../shared/domain/imageUrl";
-import { countParticipantModels, nextTeamCodeForUser, resolveTeamMembers } from "../persistence/modelTeam";
+import { countParticipantModels, resolveTeamMembers } from "../persistence/modelTeam";
 import { MAX_MODELS_PER_PARTICIPANT } from "../../domain/pricing";
 import { modelsTable, modelImagesTable, modelTeamMembersTable, categoriesTable, eventsTable, eventCampaignsTable, teamsTable, votesTable, judgeCompletionsTable } from "../persistence/schema";
 import { applyCategoryChange } from "./model-category-change";
@@ -18,6 +18,7 @@ import { cleanupUnreferencedImages } from "./model-image-cleanup";
 import { deleteModelRegistrations, ensureModelRegistration, moveModelRegistration } from "../persistence/modelRegistration";
 import { isRegistrationClosed } from "../persistence/registrationSettings";
 import { planEnrollment } from "../../domain/enrollment";
+import { TEAM_DISPLAY_START } from "../../domain/display";
 import { isDomainError } from "../../domain/errors";
 
 /** True when a client-supplied image URL is absent or allowed (evaluated per request so env changes apply). */
@@ -43,7 +44,8 @@ async function computeDisplayNumber(tenantDb: any, userId: string, categoryId: s
       eq(modelsTable.userId, userId as any),
       eq(modelsTable.categoryId, categoryId as any),
       eq(modelsTable.levelId, levelId as any),
-      isNotNull(modelsTable.displayNumber)
+      isNotNull(modelsTable.displayNumber),
+      lt(modelsTable.displayNumber, TEAM_DISPLAY_START)
     ))
     .limit(1);
 
@@ -72,12 +74,40 @@ async function computeDisplayNumber(tenantDb: any, userId: string, categoryId: s
     .from(modelsTable)
     .where(and(
       inArray(modelsTable.categoryId, eventCategoryIds as any[]),
-      isNotNull(modelsTable.displayNumber)
+      isNotNull(modelsTable.displayNumber),
+      lt(modelsTable.displayNumber, TEAM_DISPLAY_START)
     ))
     .orderBy(desc(modelsTable.displayNumber))
     .limit(1);
 
   return (maxRow?.displayNumber ?? 0) + 1;
+}
+
+/** Team models: one display number per model, from TEAM_DISPLAY_START upward within the event. */
+async function computeTeamDisplayNumber(tenantDb: any, categoryId: string): Promise<number> {
+  const [catRow] = await tenantDb
+    .select({ eventId: categoriesTable.eventId })
+    .from(categoriesTable)
+    .where(eq(categoriesTable.id, categoryId as any))
+    .limit(1);
+  if (!catRow) return TEAM_DISPLAY_START;
+
+  const eventCategories = await tenantDb
+    .select({ id: categoriesTable.id })
+    .from(categoriesTable)
+    .where(eq(categoriesTable.eventId, catRow.eventId as any));
+
+  const [maxRow] = await tenantDb
+    .select({ displayNumber: modelsTable.displayNumber })
+    .from(modelsTable)
+    .where(and(
+      inArray(modelsTable.categoryId, eventCategories.map((r: any) => r.id) as any[]),
+      gte(modelsTable.displayNumber, TEAM_DISPLAY_START)
+    ))
+    .orderBy(desc(modelsTable.displayNumber))
+    .limit(1);
+
+  return maxRow?.displayNumber != null ? maxRow.displayNumber + 1 : TEAM_DISPLAY_START;
 }
 
 async function generateModelCode(tenantDb: any): Promise<number> {
@@ -192,7 +222,7 @@ export const modelRoutes = new Elysia({ prefix: "/models" })
       const { categorySeqId, ...rest } = row;
       return {
         ...rest,
-        code: formatModelCode(row.code, categorySeqId, row.displayNumber, codeFormat, row.teamCode) || null
+        code: formatModelCode(row.code, categorySeqId, row.displayNumber, codeFormat) || null
       };
     });
   }, {
@@ -268,12 +298,13 @@ export const modelRoutes = new Elysia({ prefix: "/models" })
     const modelId = crypto.randomUUID();
     let lastError: unknown = null;
     const codeFormat = await loadModelCodeFormatSettings(tenantDb);
-    const displayNumber = await computeDisplayNumber(tenantDb, ownerId, body.categoryId, body.levelId);
+    const displayNumber = body.isTeam
+      ? await computeTeamDisplayNumber(tenantDb, body.categoryId)
+      : await computeDisplayNumber(tenantDb, ownerId, body.categoryId, body.levelId);
     const categorySeqId = await getCategorySeqId(tenantDb, body.categoryId);
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const code = await generateModelCode(tenantDb);
-      const teamCode = body.isTeam ? await nextTeamCodeForUser(tenantDb, ownerId) : null;
       try {
         // Model, team members and registration are one transaction: a model never lacks its registration.
         await tenantDb.transaction(async (tx: any) => {
@@ -289,7 +320,6 @@ export const modelRoutes = new Elysia({ prefix: "/models" })
             imageUrl: body.imageUrl ?? null,
             isTeam: body.isTeam ?? false,
             teamId: body.teamId ?? null,
-            teamCode,
             displayNumber
           });
 
@@ -309,7 +339,7 @@ export const modelRoutes = new Elysia({ prefix: "/models" })
 
         return {
           id: modelId,
-          code: formatModelCode(code, categorySeqId, displayNumber, codeFormat, teamCode)
+          code: formatModelCode(code, categorySeqId, displayNumber, codeFormat)
         };
       } catch (err) {
         if (!isCodeConflict(err)) throw err;
@@ -374,7 +404,7 @@ export const modelRoutes = new Elysia({ prefix: "/models" })
     return {
       model: {
         ...modelRow,
-        code: formatModelCode(modelRow.code, categorySeqId, modelRow.displayNumber, codeFormat, modelRow.teamCode) || null
+        code: formatModelCode(modelRow.code, categorySeqId, modelRow.displayNumber, codeFormat) || null
       },
       images,
       teamMembers
@@ -465,7 +495,11 @@ export const modelRoutes = new Elysia({ prefix: "/models" })
     if (body.notes !== undefined) updateData.notes = body.notes?.trim() || null;
     if (body.isTeam !== undefined) updateData.isTeam = body.isTeam;
     if ("teamId" in body) updateData.teamId = body.teamId ?? null;
-    if (becomesTeam && !model.teamCode) updateData.teamCode = await nextTeamCodeForUser(tenantDb, user!.id);
+    const categoryAfter = body.categoryId ?? model.categoryId;
+    if (becomesTeam) updateData.displayNumber = await computeTeamDisplayNumber(tenantDb, categoryAfter);
+    else if (body.isTeam === false && model.isTeam) {
+      updateData.displayNumber = await computeDisplayNumber(tenantDb, model.userId, categoryAfter, body.levelId ?? model.levelId);
+    }
     if (body.isTeam === false) updateData.teamCode = null;
 
     await tenantDb.transaction(async (tx: any) => {

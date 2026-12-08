@@ -153,21 +153,6 @@ export default function Models({ language }: ModelsProps) {
     setEventPricing(fees?.events ?? []);
   }
 
-  async function enrollModel(model: Model) {
-    const eventId = categories.find((c) => c.id === model.categoryId)?.eventId;
-    if (!eventId) return;
-    setEnrollingId(model.id);
-    try {
-      await api(`/events/${eventId}/enroll`, { method: "POST", body: JSON.stringify({ modelId: model.id }) });
-      await loadEnrollmentState();
-      toast.success(t(language, "enrollmentsSubmitted"));
-    } catch (err: any) {
-      toast.error(err?.code === "REGISTRATION_CLOSED" ? t(language, "registrationClosed") : (err?.message ?? String(err)));
-    } finally {
-      setEnrollingId(null);
-    }
-  }
-
   async function printEnrollment(eventId?: string) {
     setPrintingEventId(eventId ?? "all");
 
@@ -945,7 +930,7 @@ export default function Models({ language }: ModelsProps) {
                           <Chip
                             size="small"
                             variant="outlined"
-                            label={model.teamCode || model.code || "-"}
+                            label={model.code || "-"}
                             sx={{ "& .MuiChip-label": { fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" } }}
                           />
                         </TableCell>

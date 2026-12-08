@@ -167,7 +167,7 @@ describe("integration enrollment pricing", () => {
     expect(asStaff.json.find((r: any) => r.name === "Pittore")).toMatchObject({ name: "Pittore", price: 1500 });
   });
 
-  it("the participant model card has no fees; the desk list prints the fee", async () => {
+  it("the participant model card and the desk list print no fees", async () => {
     const painter = await createMemberRole();
     await createModel({ name: "Drago", isTeam: true, teamMembers: [member(painter)] });
 
@@ -179,14 +179,15 @@ describe("integration enrollment pricing", () => {
 
     const desk = await request("GET", `/exports/events/${eventId}/desk/lists`, manager.token);
     expect(desk.status).toBe(200);
-    expect(desk.text).toContain("Quota di iscrizione");
-    expect(desk.text).toMatch(/<th>Totale<\/th><th class="amount">€ 40,00<\/th>/);
+    expect(desk.text).toContain("Drago");
+    expect(desk.text).not.toContain("Quota di iscrizione");
+    expect(desk.text).not.toContain("€");
     const en = await request("GET", `/exports/events/${eventId}/desk/lists?lang=en`, manager.token);
-    expect(en.text).toContain("Registration fee");
-    expect(en.text).toMatch(/<th>Total<\/th><th class="amount">€40\.00<\/th>/);
+    expect(en.text).not.toContain("Registration fee");
+    expect(en.text).not.toContain("€");
   });
 
-  it("the check-in badge prints the fee for operators only", async () => {
+  it("the check-in badge prints no fee; staff only", async () => {
     const painter = await createMemberRole();
     const created = await createModel({ isTeam: true, teamMembers: [member(painter)] });
     // Creating the model enrolls it: its registration is the one printed at check-in.
@@ -194,7 +195,8 @@ describe("integration enrollment pricing", () => {
     const staff = await createUser("staff");
     const badge = await request("GET", `/staff/print/${registration.id}`, staff.token);
     expect(badge.status).toBe(200);
-    expect(badge.text).toContain("Quota: € 40,00");
+    expect(badge.text).not.toContain("Quota");
+    expect(badge.text).not.toContain("€");
     expect((await request("GET", `/staff/print/${registration.id}`, user.token)).status).toBe(403);
   });
 });

@@ -95,6 +95,13 @@ describe("integration desk batch prints", () => {
     expect(res.text).not.toContain("Terzo 3");
   });
 
+  it("lists HTML never print fees: operators see prices on screen only", async () => {
+    const res = await request("GET", base("lists") + q(), manager.token);
+    expect(res.status).toBe(200);
+    expect(res.text).not.toContain("€");
+    expect(res.text).not.toContain("Quota di iscrizione");
+  });
+
   it("envelopes HTML: 220 x 110 mm, one envelope per participant of the range", async () => {
     const res = await request("GET", base("envelopes") + q({ from: p2.seqId }), manager.token);
     expect(res.status).toBe(200);

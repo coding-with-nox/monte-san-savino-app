@@ -9,6 +9,7 @@ import { eventsTable } from "../persistence/schema";
 import { loadCeremony } from "../persistence/ceremony";
 import type { CeremonyClass, CeremonyHonor } from "../../domain/ceremony";
 import { isUuid, page } from "./class-print.routes";
+import { toAsciiText } from "../../../shared/domain/asciiText";
 
 /** Medals of the ceremony: one section per awarded class, in presentation order. */
 export function renderPresentationMedalsHtml(event: { name: string }, classes: CeremonyClass[], lang: PrintLang = "it") {
@@ -37,7 +38,7 @@ export function renderPresentationHonorsHtml(event: { name: string }, honors: Ce
   const rows = honors.map((h) => `<tr>
           <td>${escapeHtml(h.code)}</td>
           <td>${escapeHtml(h.name)}</td>
-          <td>${escapeHtml(h.categoryName ?? "")}</td>
+          <td>${escapeHtml(toAsciiText(h.categoryName))}</td>
           <td>${escapeHtml(String(h.displayNumber))}</td>
           <td>${escapeHtml(h.exhibitor)}</td>
           <td>${escapeHtml(h.wholeDisplay ? pt(lang, "presentation.wholeDisplay") : (h.modelName ?? ""))}</td>

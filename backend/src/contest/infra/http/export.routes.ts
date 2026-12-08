@@ -11,9 +11,7 @@ import { userProfilesTable, usersTable } from "../../../identity/infra/persisten
 import { classPrintRoutes, displayName } from "./class-print.routes";
 import { presentationPrintRoutes } from "./presentation-print.routes";
 import { formatModelCode, loadModelCodeFormatSettings } from "./model-code";
-import { loadPricingEntries, type PricingEntry } from "../persistence/pricingRepository";
 import { loadCeremony } from "../persistence/ceremony";
-import { formatEuro, type PricingSummary } from "../../domain/pricing";
 import { exportLimitError, exportMaxRows, mapInChunks, QR_CHUNK_SIZE, qrExportMaxRows } from "./exportLimits";
 import { parseParticipantRange, type ParticipantRange } from "../../domain/participantRange";
 import { buildPhotographyRows, MIN_PHOTO_MEDAL_RANK_KEY, parseMinPhotoMedalRank } from "../../domain/photography";
@@ -25,6 +23,7 @@ import {
   type DeskEnvelope, type DeskListModel, type DeskListParticipant
 } from "./desk-print";
 import { photographyClassLabel, renderPhotographyHtml } from "./photography-print";
+import { toAsciiText } from "../../../shared/domain/asciiText";
 
 type ExportSettings = {
   includeModelCode: boolean;
@@ -41,21 +40,6 @@ type ZipEntry = {
 };
 
 const textEncoder = new TextEncoder();
-
-const EN_EURO = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" });
-
-/** Italian keeps the app's "€ 25,00" format; English uses en-GB. */
-const LOCALE_EURO: Partial<Record<PrintLang, Intl.NumberFormat>> = {
-  en: EN_EURO,
-  es: new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }),
-  fr: new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }),
-  de: new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" })
-};
-
-function formatMoney(lang: PrintLang, cents: number) {
-  const fmt = LOCALE_EURO[lang];
-  return fmt ? fmt.format(cents / 100) : formatEuro(cents);
-}
 
 const CRC32_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -335,10 +319,10 @@ function buildSheetName(settings: ExportSettings, suffix: string) {
   return sanitizeSheetName(`${settings.excelSheetName}-${suffix}`);
 }
 
-function formatModelCodeForExport(settings: ExportSettings, code: number | null | undefined, categorySeqId?: number | null, displayNumber?: number | null, teamCode?: string | null) {
+function formatModelCodeForExport(settings: ExportSettings, code: number | null | undefined, categorySeqId?: number | null, displayNumber?: number | null) {
   return formatModelCode(code, categorySeqId ?? null, displayNumber ?? null, {
     displayNumberPadding: settings.displayNumberPadding
-  }, teamCode);
+  });
 }
 
 const SOCIAL_BASE_URL: Record<string, string> = {
@@ -378,33 +362,6 @@ export function renderSocialHtml(u: {
   if (u.pinterest) parts.push(`Pinterest: ${renderLink(socialHref("pinterest", u.pinterest), u.pinterest)}`);
   if (u.tiktok) parts.push(`TikTok: ${renderLink(socialHref("tiktok", u.tiktok), u.tiktok)}`);
   return parts.join("<br/>");
-}
-
-/** Enrollment totals block of the printed registration sheet. */
-export function renderPricingHtml(entries: (PricingSummary & { eventName: string })[], lang: PrintLang = "it") {
-  if (!entries.length) return "";
-  const row = (label: string, cents: number) => `<tr><td>${escapeHtml(label)}</td><td class="amount">${formatMoney(lang, cents)}</td></tr>`;
-  const blocks = entries.map((e) => `
-    <h3>${escapeHtml(e.eventName)}</h3>
-    <table>
-      <tbody>
-        ${row(pt(lang, "pricing.baseFee"), e.baseFeeCents)}
-        ${e.coauthorLines.map((l) => row(pt(lang, "pricing.coauthor", {
-          name: l.name,
-          surname: l.surname,
-          role: l.roleName,
-          models: l.models.map((m) => m.modelCode || m.modelName).join(", ")
-        }), l.priceCents)).join("")}
-        ${e.freeModels.map((m) => row(pt(lang, "pricing.freeEntry", { model: m.modelName }), 0)).join("")}
-        <tr><th>${pt(lang, "pricing.total")}</th><th class="amount">${formatMoney(lang, e.totalCents)}</th></tr>
-      </tbody>
-    </table>`);
-  const grandTotal = entries.length > 1
-    ? `<p><strong>${pt(lang, "pricing.grandTotal")}:</strong> ${formatMoney(lang, entries.reduce((sum, e) => sum + e.totalCents, 0))}</p>`
-    : "";
-  return `<div class="section">
-    <h2>${pt(lang, "pricing.heading")}</h2>${blocks.join("")}${grandTotal}
-  </div>`;
 }
 
 export function modelQrPayload(modelId: string) {
@@ -493,9 +450,9 @@ async function getLabelRows(tenantDb: any, filters: ExportFilters, exportSetting
 
   return mapInChunks(rows as any[], QR_CHUNK_SIZE, async (row) => ({
     utente: fullName(row.firstName, row.lastName, row.userEmail) || row.userEmail || "",
-    categoria: row.categoryName ?? "",
+    categoria: toAsciiText(row.categoryName),
     nomeModello: row.modelName ?? "",
-    codice: formatModelCodeForExport(exportSettings, row.modelCode, row.categorySeqId, row.displayNumber, row.teamCode),
+    codice: formatModelCodeForExport(exportSettings, row.modelCode, row.categorySeqId, row.displayNumber),
     note: row.notes ?? "",
     qrPayload: modelQrPayload(row.modelId),
     qr: await modelQrDataUrl(row.modelId)
@@ -571,7 +528,7 @@ const managerExportRoutes = new Elysia()
         base[pt(lang, "col.email")] = row.email ?? "";
       }
       if (exportSettings.includeModelCode) {
-        base[pt(lang, "col.code")] = formatModelCodeForExport(exportSettings, row.modelCode, row.categorySeqId, row.displayNumber, row.teamCode);
+        base[pt(lang, "col.code")] = formatModelCodeForExport(exportSettings, row.modelCode, row.categorySeqId, row.displayNumber);
       }
       if (exportSettings.includeModelDescription) {
         base[pt(lang, "col.description")] = row.modelDescription ?? "";
@@ -622,7 +579,7 @@ const managerExportRoutes = new Elysia()
         [pt(lang, "col.name")]: row.name
       };
       if (exportSettings.includeModelCode) {
-        base[pt(lang, "col.code")] = formatModelCodeForExport(exportSettings, row.code, row.categorySeqId, row.displayNumber, row.teamCode);
+        base[pt(lang, "col.code")] = formatModelCodeForExport(exportSettings, row.code, row.categorySeqId, row.displayNumber);
       }
       if (exportSettings.includeModelDescription) {
         base[pt(lang, "col.description")] = row.description ?? "";
@@ -700,7 +657,7 @@ const managerExportRoutes = new Elysia()
     for (const model of models as any[]) {
       const list = modelsByUser.get(model.userId) ?? [];
       const parts = [model.modelName];
-      const formattedCode = formatModelCodeForExport(exportSettings, model.modelCode, model.categorySeqId, model.displayNumber, model.teamCode);
+      const formattedCode = formatModelCodeForExport(exportSettings, model.modelCode, model.categorySeqId, model.displayNumber);
       if (exportSettings.includeModelCode && formattedCode) {
         parts.push(`(${formattedCode})`);
       }
@@ -805,7 +762,7 @@ const managerExportRoutes = new Elysia()
     const modelsByUser = new Map<string, string[]>();
     for (const model of models as any[]) {
       const list = modelsByUser.get(model.userId) ?? [];
-      const formattedCode = formatModelCodeForExport(exportSettings, model.modelCode, model.categorySeqId, model.displayNumber, model.teamCode);
+      const formattedCode = formatModelCodeForExport(exportSettings, model.modelCode, model.categorySeqId, model.displayNumber);
       list.push(`${model.modelName}${formattedCode ? ` (${formattedCode})` : ""} - ${model.categoryName}`);
       modelsByUser.set(model.userId, list);
     }
@@ -902,7 +859,7 @@ const managerExportRoutes = new Elysia()
     if (tooLarge) { set.status = 413; return tooLarge; }
 
     const cards = await mapInChunks(rows, QR_CHUNK_SIZE, async (row) => {
-      const code = formatModelCodeForExport(exportSettings, row.code, row.categorySeqId, row.displayNumber, row.teamCode);
+      const code = formatModelCodeForExport(exportSettings, row.code, row.categorySeqId, row.displayNumber);
       const qr = await modelQrDataUrl(row.id);
       return `<section class="card">
         <img class="qr" alt="${escapeHtml(modelQrPayload(row.id))}" src="${escapeHtml(qr)}" width="120" height="120"/>
@@ -1143,17 +1100,12 @@ const managerExportRoutes = new Elysia()
     const modelRows = await loadDeskModels(tenantDb, params.eventId, parsed.range);
     const tooLarge = exportLimitError(modelRows.length);
     if (tooLarge) { set.status = 413; return tooLarge; }
-    // Operators' copy prints each participant's fees (participant copies never carry prices).
-    const feesByUser = new Map<string, PricingEntry[]>();
-    for (const entry of await loadPricingEntries(tenantDb, { eventId: params.eventId })) {
-      feesByUser.set(entry.userId, [...(feesByUser.get(entry.userId) ?? []), entry]);
-    }
     const modelsByUser = new Map<string, DeskListModel[]>();
     for (const m of modelRows) {
       const list = modelsByUser.get(m.userId) ?? [];
       list.push({
-        code: formatModelCodeForExport(exportSettings, m.code, m.categorySeqId, m.displayNumber, m.teamCode),
-        className: m.categoryName,
+        code: formatModelCodeForExport(exportSettings, m.code, m.categorySeqId, m.displayNumber),
+        className: toAsciiText(m.categoryName),
         displayNumber: m.displayNumber,
         name: m.name
       });
@@ -1163,8 +1115,7 @@ const managerExportRoutes = new Elysia()
       participantNumber: p.participantNumber,
       name: displayName(p.firstName, p.lastName, p.email),
       country: p.country ?? "",
-      models: modelsByUser.get(p.userId) ?? [],
-      pricingHtml: renderPricingHtml(feesByUser.get(p.userId) ?? [], lang)
+      models: modelsByUser.get(p.userId) ?? []
     }));
     Object.assign(set.headers, PRINT_HTML_HEADERS);
     set.headers["content-disposition"] = `inline; filename="desk-lists.html"`;
@@ -1316,7 +1267,7 @@ const userExportRoutes = new Elysia()
         tiktok: row.tiktok ?? ""
       };
       if (exportSettings.includeModelCode) {
-        base[pt(lang, "col.code")] = formatModelCodeForExport(exportSettings, row.modelCode, row.categorySeqId, row.displayNumber, row.teamCode);
+        base[pt(lang, "col.code")] = formatModelCodeForExport(exportSettings, row.modelCode, row.categorySeqId, row.displayNumber);
       }
       if (exportSettings.includeModelDescription) {
         base[pt(lang, "col.description")] = row.modelDescription ?? "";
@@ -1345,8 +1296,7 @@ const userExportRoutes = new Elysia()
         seqId: usersTable.seqId,
         email: usersTable.email,
         firstName: userProfilesTable.firstName,
-        lastName: userProfilesTable.lastName,
-        city: userProfilesTable.city
+        lastName: userProfilesTable.lastName
       })
       .from(usersTable)
       .leftJoin(userProfilesTable, eq(userProfilesTable.userId, usersTable.id))
@@ -1368,6 +1318,7 @@ const userExportRoutes = new Elysia()
         categoryName: categoriesTable.name,
         categorySeqId: categoriesTable.seqId,
         displayNumber: modelsTable.displayNumber, teamCode: modelsTable.teamCode,
+        notes: modelsTable.notes,
         eventId: categoriesTable.eventId
       })
       .from(modelsTable)
@@ -1382,11 +1333,12 @@ const userExportRoutes = new Elysia()
 
     // Build model rows HTML
     const modelRowsHtml = (allModels as any[]).map((model) => {
-      const code = formatModelCodeForExport(exportSettings, model.code, model.categorySeqId, model.displayNumber, model.teamCode);
+      const code = formatModelCodeForExport(exportSettings, model.code, model.categorySeqId, model.displayNumber);
       return `<tr>
         <td>${escapeHtml(code || model.id.slice(0, 8))}</td>
         <td>${escapeHtml(model.name)}</td>
-        <td>${escapeHtml(model.categoryName ?? "")}</td>
+        <td>${escapeHtml(toAsciiText(model.categoryName))}</td>
+        <td>${escapeHtml(model.notes ?? "")}</td>
       </tr>`;
     });
 
@@ -1419,7 +1371,6 @@ const userExportRoutes = new Elysia()
     <p><strong>${pt(lang, "label.userId")}:</strong> ${paddedUserId}</p>
     <p><strong>${pt(lang, "label.firstName")}:</strong> ${escapeHtml(profile.firstName)}</p>
     <p><strong>${pt(lang, "label.lastName")}:</strong> ${escapeHtml(profile.lastName)}</p>
-    <p><strong>${pt(lang, "label.country")}:</strong> ${escapeHtml(profile.city)}</p>
     <p><strong>${pt(lang, "label.email")}:</strong> ${escapeHtml(profile.email)}</p>
     <p><strong>${pt(lang, "label.modelTotal")}:</strong> ${allModels.length}</p>
   </div>
@@ -1430,10 +1381,11 @@ const userExportRoutes = new Elysia()
           <th>${pt(lang, "col.modelId")}</th>
           <th>${pt(lang, "col.modelTitle")}</th>
           <th>${pt(lang, "col.classTitle")}</th>
+          <th>${pt(lang, "col.notes")}</th>
         </tr>
       </thead>
       <tbody>
-        ${modelRowsHtml.join("") || `<tr><td colspan=\"3\">${pt(lang, "common.noModels")}</td></tr>`}
+        ${modelRowsHtml.join("") || `<tr><td colspan=\"4\">${pt(lang, "common.noModels")}</td></tr>`}
       </tbody>
     </table>
   </div>

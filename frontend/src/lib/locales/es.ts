@@ -656,6 +656,7 @@ export const es: Record<TranslationKey, string> = {
   enrollmentsPrint: "Imprimir inscripción",
   priceSummaryTitle: "Resumen de cuotas",
   adminCategoryFree: "Entrada gratuita",
+  adminCategoryRef: "Referencia",
   adminMemberRolePrice: "Precio de miembro del equipo",
   adminPriceInvalid: "Introduce un importe válido, p. ej. 15 o 15,50.",
   adminCatalogInUse: "Todavía lo usan modelos, clases o miembros del equipo: no se puede eliminar.",

@@ -3,10 +3,11 @@ import { pt, type PrintLang } from "../../../shared/domain/printI18n";
 import type { PhotographyRow } from "../../domain/photography";
 import { page } from "./class-print.routes";
 import { formatParticipantNumber } from "./desk-print";
+import { toAsciiText } from "../../../shared/domain/asciiText";
 
 /** Class cell: name, with the class number when there is one. */
 export function photographyClassLabel(r: PhotographyRow): string {
-  return r.classNumber ? `${r.classNumber} - ${r.className}` : r.className;
+  return r.classNumber ? `${r.classNumber} - ${toAsciiText(r.className)}` : toAsciiText(r.className);
 }
 
 /** Photography list: awarded models at or above the minimum medal, in ceremony order. */

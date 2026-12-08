@@ -234,6 +234,13 @@ describe("Admin categories: closing", () => {
     apiMock.mockReset().mockImplementation(async () => ({}));
   });
 
+  it("shows the category reference number instead of the event name", () => {
+    const withRef = { ...data, categories: [{ ...data.categories[0], seqId: 7 }] };
+    renderWithProviders(<CategoriesCard language="en" data={withRef} />);
+    expect(screen.getByText("Reference: 7")).toBeInTheDocument();
+    expect(screen.queryByText("Event One")).not.toBeInTheDocument();
+  });
+
   it("asks for confirmation before closing and closes only after confirm", async () => {
     const user = userEvent.setup();
     renderWithProviders(<CategoriesCard language="en" data={data} />);

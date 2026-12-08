@@ -184,7 +184,7 @@ export const judgeRoutes = new Elysia({ prefix: "/judge" })
     return {
       model: {
         ...modelRow,
-        code: formatModelCode(modelRow.code, catSeqId, modelRow.displayNumber, codeFormat, modelRow.teamCode) || null
+        code: formatModelCode(modelRow.code, catSeqId, modelRow.displayNumber, codeFormat) || null
       },
       images
     };
@@ -243,7 +243,7 @@ export const judgeRoutes = new Elysia({ prefix: "/judge" })
     const models = rows.map((r: any) => ({
       id: r.id as string,
       name: r.name as string,
-      code: formatModelCode(r.code, r.categorySeqId, r.displayNumber, codeFormat, r.teamCode) || null,
+      code: formatModelCode(r.code, r.categorySeqId, r.displayNumber, codeFormat) || null,
       categoryId: r.categoryId as string,
       categoryName: r.categoryName as string,
       categoryStatus: r.categoryStatus as string,

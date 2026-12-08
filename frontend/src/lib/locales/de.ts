@@ -656,6 +656,7 @@ export const de: Record<TranslationKey, string> = {
   enrollmentsPrint: "Anmeldung drucken",
   priceSummaryTitle: "Gebührenübersicht",
   adminCategoryFree: "Freier Eintritt",
+  adminCategoryRef: "Referenz",
   adminMemberRolePrice: "Preis für Teammitglieder",
   adminPriceInvalid: "Gib einen gültigen Betrag ein, z. B. 15 oder 15,50.",
   adminCatalogInUse: "Wird noch von Modellen, Klassen oder Teammitgliedern verwendet: Löschen nicht möglich.",
