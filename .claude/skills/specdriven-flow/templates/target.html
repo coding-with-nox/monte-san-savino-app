@@ -1,0 +1,154 @@
+<!doctype html>
+<!--
+  Visual target template (specdriven-flow). Self-contained: no external files.
+  How to use:
+  - One <section class="view" data-view="id" data-title="..."> for each screen (visual) or for
+    each of: flow, before-after, examples (non-visual).
+  - States of one view: <div class="state" data-state="Full">...</div>. The state bar appears by itself.
+  - Navigation: any element with data-go="view-id" (optional data-go-state="State") opens that view.
+  - FR tag: <span class="fr" data-fr="FR-1">FR-1</span>. Put the FR text in the FR object below.
+  - Replace the brand variables in :root with the colors of the real application.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPEC-NNN target</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e3e6eb; --brand:#2563eb; --ok:#15803d; --err:#b91c1c; --fr:#7c3aed; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:10px 16px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  header b { margin-right:12px; }
+  nav button, .states button { border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit; padding:4px 10px; border-radius:6px; cursor:pointer; }
+  nav button.on, .states button.on { background:var(--brand); color:#fff; border-color:var(--brand); }
+  main { max-width:1100px; margin:16px auto; padding:0 16px; }
+  .view, .state { display:none; } .view.on, .state.on { display:block; }
+  .states { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px; font-size:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:12px; }
+  .fr { display:inline-block; font:600 10px/1 system-ui; color:#fff; background:var(--fr); padding:3px 5px; border-radius:4px; cursor:pointer; vertical-align:middle; margin-left:4px; }
+  #tip { position:fixed; max-width:360px; background:var(--ink); color:#fff; padding:8px 10px; border-radius:6px; font-size:12px; display:none; z-index:10; }
+  table { width:100%; border-collapse:collapse; } td:first-child { white-space:nowrap; } th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:700px) { .cols { grid-template-columns:1fr; } }
+  .diff { background:#fef3c7; } .err { color:var(--err); } .ok { color:var(--ok); }
+  svg .step { cursor:pointer; } svg .step:hover rect { stroke:var(--brand); stroke-width:2; }
+  svg .goal rect { fill:#dcfce7; stroke:var(--ok); stroke-width:2; }
+  footer { max-width:1100px; margin:24px auto; padding:0 16px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header><b>SPEC-NNN · Title</b><nav id="nav"></nav></header>
+<main>
+
+  <!-- ===== VISUAL REQUEST: one view for each screen ===== -->
+  <section class="view" data-view="list" data-title="Order list">
+    <div class="state" data-state="Full">
+      <div class="card">Screen content here <span class="fr" data-fr="FR-1">FR-1</span>
+        <button data-go="detail">Open detail</button></div>
+    </div>
+    <div class="state" data-state="Empty"><div class="card">No orders. <span class="fr" data-fr="FR-2">FR-2</span></div></div>
+    <div class="state" data-state="Error"><div class="card err">Error message here.</div></div>
+  </section>
+
+  <section class="view" data-view="detail" data-title="Order detail">
+    <div class="card">Detail screen here. <button data-go="list" data-go-state="Full">Back to list</button></div>
+  </section>
+  
+  <!-- ===== NON-VISUAL REQUEST: flow, before-after, examples ===== -->
+  <section class="view" data-view="flow" data-title="Flow">
+    <div class="card">
+      <svg viewBox="0 0 760 140" width="100%">
+        <g class="step" data-detail="Client sends POST /orders with the order payload. FR-1"><rect x="10" y="40" width="160" height="60" rx="8" fill="#fff" stroke="#999"/><text x="90" y="75" text-anchor="middle">Client</text></g>
+        <line x1="170" y1="70" x2="300" y2="70" stroke="#999" marker-end="url(#a)"/>
+        <g class="step" data-detail="API validates the payload. IF invalid, THEN it returns 400. FR-2"><rect x="300" y="40" width="160" height="60" rx="8" fill="#fff" stroke="#999"/><text x="380" y="75" text-anchor="middle">API</text></g>
+        <line x1="460" y1="70" x2="590" y2="70" stroke="#999" marker-end="url(#a)"/>
+        <g class="step goal" data-detail="Goal: the order is saved and the client receives 201. FR-3"><rect x="590" y="40" width="160" height="60" rx="8"/><text x="670" y="75" text-anchor="middle">Order saved ✓</text></g>
+        <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#999"/></marker></defs>
+      </svg>
+      <p id="detail" class="card" style="margin:12px 0 0">Click a step to see the detail.</p>
+    </div>
+  </section>
+
+  <section class="view" data-view="before-after" data-title="Before / after">
+    <div class="cols">
+      <div class="card"><h3>Before</h3><p>Current behavior.</p></div>
+      <div class="card"><h3>After</h3><p class="diff">New behavior. <span class="fr" data-fr="FR-1">FR-1</span></p></div>
+    </div>
+  </section>
+
+  <section class="view" data-view="examples" data-title="Input → output">
+    <div class="card"><table>
+      <tr><th>AC</th><th>Input</th><th>Expected output</th></tr>
+      <tr><td>AC-1</td><td><code>{ "qty": 2 }</code></td><td class="ok">201 Created</td></tr>
+      <tr><td>AC-2</td><td><code>{ "qty": 0 }</code></td><td class="err">400 · "Quantity must be 1 or more."</td></tr>
+    </table></div>
+  </section>
+
+</main>
+<footer>
+  <h3>Legend: element → requirement</h3>
+  <table id="legend"></table>
+</footer>
+<div id="tip"></div>
+
+<script>
+// Copy the FR text from specification.md §4.
+const FR = {
+  "FR-1": "WHEN the user opens the page, the system must show the list of orders.",
+  "FR-2": "IF there are no orders, THEN the system must show the message \"No orders\".",
+  "FR-3": "WHEN the order is valid, the system must save it and return 201."
+};
+
+const views = [...document.querySelectorAll('.view')];
+const nav = document.getElementById('nav');
+
+function show(id, state) {
+  views.forEach(v => v.classList.toggle('on', v.dataset.view === id));
+  nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.go === id));
+  const v = views.find(v => v.dataset.view === id);
+  if (!v) return console.warn('data-go: no view ' + id);
+  const states = [...v.querySelectorAll(':scope > .state')];
+  if (states.length) {
+    const target = states.find(s => s.dataset.state === state) || states[0];
+    states.forEach(s => s.classList.toggle('on', s === target));
+    v.querySelectorAll('.states button').forEach(b => b.classList.toggle('on', b.textContent === target.dataset.state));
+  }
+  history.replaceState(null, '', '#' + id);
+}
+
+views.forEach(v => {
+  const b = document.createElement('button');
+  b.textContent = v.dataset.title; b.dataset.go = v.dataset.view; nav.append(b);
+  const states = [...v.querySelectorAll(':scope > .state')];
+  if (states.length > 1) {
+    const bar = document.createElement('div'); bar.className = 'states';
+    bar.innerHTML = '<span>State:</span>';
+    states.forEach(s => { const sb = document.createElement('button'); sb.textContent = s.dataset.state; sb.onclick = () => show(v.dataset.view, s.dataset.state); bar.append(sb); });
+    v.prepend(bar);
+  }
+});
+
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]');
+  if (go) return show(go.dataset.go, go.dataset.goState);
+  const step = e.target.closest('.step');
+  if (step) document.getElementById('detail').textContent = step.dataset.detail;
+});
+
+const tip = document.getElementById('tip');
+document.querySelectorAll('.fr').forEach(t => {
+  t.addEventListener('mouseenter', () => { tip.textContent = t.dataset.fr + ': ' + (FR[t.dataset.fr] || 'MISSING IN SPEC'); tip.style.display = 'block'; const r = t.getBoundingClientRect(); tip.style.left = Math.min(r.left, innerWidth - 380) + 'px'; tip.style.top = (r.bottom + 6) + 'px'; });
+  t.addEventListener('mouseleave', () => tip.style.display = 'none');
+});
+
+// Legend: each FR with the views where it appears. An FR with no element is marked.
+const legend = document.getElementById('legend');
+legend.innerHTML = '<tr><th>FR</th><th>Where</th><th>Text</th></tr>' + Object.keys(FR).map(id => {
+  const where = [...new Set([...document.querySelectorAll(`.fr[data-fr="${id}"], .step[data-detail*="${id}"]`)].map(el => el.closest('.view').dataset.title))];
+  return `<tr><td>${id}</td><td>${where.join(', ') || '<span class="err">not shown</span>'}</td><td>${FR[id]}</td></tr>`;
+}).join('');
+
+show(location.hash.slice(1) && views.some(v => v.dataset.view === location.hash.slice(1)) ? location.hash.slice(1) : views[0].dataset.view);
+</script>
+</body>
+</html>

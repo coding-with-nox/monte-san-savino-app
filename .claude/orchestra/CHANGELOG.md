@@ -10,3 +10,8 @@
 - COSA: `model: claude-haiku-5-5` su tutti gli agenti in `.claude/agents/` (prima Sonnet, scout/runner `haiku`); POLICY.md: l'orchestratore è il modello scelto per la sessione, non più Opus fisso; tabella team in `CLAUDE.md`; stessi valori nei template di `skills/install-orchestrator-web-neutral/SKILL.md`.
 - PERCHÉ: allineamento alle scelte fatte sulle skill Claude: un solo modello comanda (quello della sessione), gli altri sono tutti Haiku 5.5.
 - ANNULLARE: `git revert <commit>` di questa modifica.
+
+## 2026-12-11 — Aggiunta skill specdriven-flow (applicata, richiesta dal product owner)
+- COSA: nuova skill `.claude/skills/specdriven-flow/` (SKILL.md, references/ste-rules.md, templates constitution/specification/target.html): fasi Specify + Clarify spec-driven, con `specification.md` in STE e obiettivo grafico.
+- PERCHÉ: richiesta del product owner.
+- ANNULLARE: `git rm -r .claude/skills/specdriven-flow` e rimuovere questa voce.
